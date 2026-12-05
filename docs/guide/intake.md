@@ -36,7 +36,7 @@ Point your scanner, or a sync tool, at the watch folder. By default it is `inges
 
 ## Email
 
-Configure mail intake in **Admin** after the first start. It is stored in the database, not in environment variables: host, port, TLS mode, user, password, mailbox and poll interval. Use **Test connection** to check the settings, and the mailbox list to pick the folder to watch.
+Configure mail intake in **Admin** after the first start: host, port, TLS mode, user, password, mailbox and poll interval. Use **Test connection** to check the settings, and the mailbox list to pick the folder to watch.
 
 - Only **unread** messages are read.
 - Attachments with a real file name are imported.

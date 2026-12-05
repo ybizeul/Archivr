@@ -87,7 +87,7 @@ To build or change Archivr itself, see [DEVELOPER.md](DEVELOPER.md).
 | `DB_PATH` | `DATA_DIR/archivr.db` | Location of the SQLite file. Set by the container when Litestream is enabled. |
 | `LITESTREAM_REPLICA_URL` | unset | Enables continuous replication with Litestream, for example `s3://bucket/archivr`. See below. |
 
-Mail intake (IMAP) and sign-in (OIDC) are configured in **Admin** after first start, not in environment variables. OCR languages and time limits are configured there too.
+Mail intake (IMAP) and sign-in (OIDC) are configured in **Admin** after first start. OCR languages and time limits are configured there too.
 
 ### Single sign-on
 

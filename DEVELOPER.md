@@ -73,7 +73,7 @@ docker build -t archivr .
 
 ## Configuration reference
 
-The environment variables are listed in the [README](README.md#configuration) and in `.env.example`. Mail intake, sign-in, OCR languages and the Paperless import are stored in the database and set from the **Admin** screens, not from the environment.
+The environment variables are listed in the [README](README.md#configuration) and in `.env.example`. Mail intake, sign-in, OCR languages and the Paperless import are stored in the database and set from the **Admin** screens.
 
 ## Screenshots
 

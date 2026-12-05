@@ -17,7 +17,7 @@ Mirrors the folder tree under `DATA_DIR/documents`.
 | `name` | No `/`, not empty. |
 | `path` | Full path such as `Home/Lease`. Unique, and unique case-insensitively (`folders_path_nocase`). |
 | `private_owner_id` | `NULL` for a shared folder. Otherwise the user it is private to (`ON DELETE RESTRICT`: an account that owns private data cannot be deleted). The folder and everything beneath it are visible to that user only. The check walks the folder's own path and its ancestors, so a subfolder needs no flag of its own. A folder created inside a private folder, or moved out of one, is flagged with the same owner. |
-| `is_system` | `1` for INBOX and Trash. They cannot be renamed, moved or deleted. Trash (path `Trash`, added by migration `0007`) is where deleted documents and expired documents go. It is an ordinary folder on disk, separate from `DATA_DIR/trash`. |
+| `is_system` | `1` for INBOX and Trash. They cannot be renamed, moved or deleted. Trash (path `Trash`) is where deleted documents and expired documents go. It is an ordinary folder on disk, separate from `DATA_DIR/trash`. |
 
 ### `documents`
 
@@ -51,7 +51,7 @@ Indexes: folder, type, OCR status, date, created, valid until.
 
 ### `correspondents`
 
-The correspondent value list. `name` is unique and case-insensitive, and names are at most 200 characters. A name typed on a document that is not in the list yet is added when the document is saved, in the same transaction. Migration `0005` built the list from the names that were free text before.
+The correspondent value list. `name` is unique and case-insensitive, and names are at most 200 characters. A name typed on a document that is not in the list yet is added when the document is saved, in the same transaction.
 
 ### `tags`, `document_tags`
 

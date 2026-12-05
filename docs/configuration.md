@@ -3,7 +3,7 @@
 Archivr is configured in two places:
 
 - **Environment variables**, for the server itself. Listed below, and in `.env.example` in the repository.
-- **The Admin screens**, for mail intake (IMAP), sign-in (OIDC), text recognition languages and time limits, and the Paperless import. These are stored in the database, not in environment variables.
+- **The Admin screens**, for mail intake (IMAP), sign-in (OIDC), text recognition languages and time limits, and the Paperless import. These are stored in the database.
 
 ## Environment variables
 
