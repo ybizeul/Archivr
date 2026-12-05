@@ -53,6 +53,7 @@ export function LoginPage() {
   if (autoSSO) {
     return (
       <Center mih="100vh" p="md">
+        <LoginBrand />
         <Loader aria-label="Redirecting to your sign-in provider" />
       </Center>
     )
@@ -83,6 +84,7 @@ export function LoginPage() {
 
   return (
     <Center mih="100vh" p="md">
+      <LoginBrand />
       <Paper w="100%" maw={380} p="xl" withBorder>
         <Stack gap="lg">
           <Stack gap={4}>
@@ -134,5 +136,14 @@ export function LoginPage() {
         </Stack>
       </Paper>
     </Center>
+  )
+}
+
+function LoginBrand() {
+  return (
+    <div className="ax-brand ax-login-brand">
+      <img src="/logo.svg" alt="" width={28} height={28} className="ax-brand-mark" />
+      Archivr
+    </div>
   )
 }

@@ -33,9 +33,10 @@ export function AppLayout() {
       <AppShell.Header>
         <Box className="ax-topbar">
           <Group gap="lg" wrap="nowrap" className="ax-topbar-side">
-            <Text component={Link} to="/library" fw={700} size="lg" c="prussian.6" className="ax-brand">
+            <Link to="/library" className="ax-brand">
+              <img src="/logo.svg" alt="" width={28} height={28} className="ax-brand-mark" />
               Archivr
-            </Text>
+            </Link>
             <Group gap={4} wrap="nowrap" component="nav" aria-label="Main" visibleFrom="sm">
               {nav.map((item) => (
                 <Button
