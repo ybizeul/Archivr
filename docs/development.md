@@ -63,6 +63,8 @@ cd frontend && npm run lint && npm run build
 
 ## Building the image
 
+The official image, `ghcr.io/ybizeul/archivr`, is built and published by the `Container` workflow, so you only need this to test a change to the `Dockerfile` or the code before it is pushed:
+
 ```sh
 docker build -t archivr .
 ```

@@ -8,7 +8,7 @@ SQLite and the file tree are not shared between instances. Never run two Archivr
 
 ## Container
 
-The image listens on port 8080 and keeps its data in the `/data` volume. Defaults baked into the image:
+Run the official image, `ghcr.io/ybizeul/archivr`, pinned to a release tag where you can (see [Choosing a version](./installation#choosing-a-version)). It listens on port 8080 and keeps its data in the `/data` volume. Defaults baked into the image:
 
 | Variable | Value |
 | --- | --- |
@@ -69,7 +69,7 @@ server {
 
 ## Kubernetes
 
-`deploy/k8s/archivr.yaml` is an example with a Traefik `IngressRoute`. Replace the placeholders (image, host, admin email) before applying it. It uses:
+`deploy/k8s/archivr.yaml` is an example with a Traefik `IngressRoute`. It already uses the official image. Replace the placeholders (host, admin email) before applying it. It uses:
 
 - a **StatefulSet** with `replicas: 1` and a 50 GiB volume claim template
 - `terminationGracePeriodSeconds: 30`, so running OCR jobs can finish or stop cleanly
@@ -92,7 +92,7 @@ If you enable [Litestream](./backups), use a StatefulSet (as in the example) or 
 
 ## Upgrading
 
-1. Pull or build the new image.
+1. Pull the new image, for example `docker pull ghcr.io/ybizeul/archivr:<tag>`.
 2. Stop the old container, then start the new one on the same volume. Database migrations are embedded in the binary and run on start, each in its own transaction.
 3. At startup, Archivr repairs any interrupted file move (see [Architecture](../architecture#interrupted-moves-and-the-startup-reconciler)).
 

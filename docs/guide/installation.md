@@ -1,16 +1,13 @@
 # Installation
 
-The easiest way to run Archivr is the Docker image. It includes Tesseract (English and French) and Poppler, so text recognition and previews work out of the box.
+The easiest way to run Archivr is the official image, `ghcr.io/ybizeul/archivr`. It includes Tesseract (English and French) and Poppler, so text recognition and previews work out of the box. You do not need to build anything.
 
 ## Run with Docker
 
-Build the image from the repository, then start it:
-
 ```sh
-docker build -t archivr .
 docker run -p 8080:8080 -v archivr-data:/data \
   -e PUBLIC_URL=http://localhost:8080 -e INIT_PASSWORD=change-me \
-  archivr
+  ghcr.io/ybizeul/archivr:latest
 ```
 
 Open <http://localhost:8080> and sign in with `admin@archivr.local` and the password you set in `INIT_PASSWORD`.
@@ -26,7 +23,7 @@ The `-v archivr-data:/data` volume holds everything: the database, your document
 ```yaml
 services:
   archivr:
-    build: .
+    image: ghcr.io/ybizeul/archivr:latest
     ports:
       - "8080:8080"
     environment:
@@ -45,13 +42,20 @@ volumes:
 Without `JWT_SECRET`, a random key is used on every start. Everyone is signed out after a restart, and every [share link](./sharing) stops working. Generate one with `openssl rand -hex 32`.
 :::
 
-## Use a published image
+## Choosing a version
 
-The repository's `Container` workflow builds the image and publishes it to the GitHub container registry as `ghcr.io/<owner>/archivr`. A push to a branch updates `:latest`, and a tag publishes `:<tag>`. If you fork the project, your own fork publishes to your own namespace.
+The image is published to the GitHub container registry by the repository's `Container` workflow:
+
+| Tag | Contents |
+| --- | --- |
+| `latest` | The most recent build from the default branch. It changes with every push. |
+| `<tag>`, such as `v1.2.0` | The build for a release tag. Use it to stay on one version. |
+
+For a server you do not want to change without warning, pin a release tag and update it deliberately. Back up first (see [Backups](./backups)).
 
 ## Run from source
 
-For development, or to run without a container, see the [development guide](../development). Without Tesseract, documents are marked OCR `skipped`. Without Poppler, PDFs get no text and no preview. **Admin → Text recognition** says what is missing, and **Run OCR again** fixes skipped documents once the tools are installed.
+If you want to change Archivr itself, or build your own image, see the [development guide](../development). Without Tesseract, documents are marked OCR `skipped`. Without Poppler, PDFs get no text and no preview. **Admin → Text recognition** says what is missing, and **Run OCR again** fixes skipped documents once the tools are installed.
 
 ## Next
 

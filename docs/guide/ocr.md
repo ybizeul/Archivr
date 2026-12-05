@@ -56,7 +56,7 @@ The same screen reports which engines were found, which languages are installed,
 The container ships with `eng` and `fra`. To read other languages, build an image that installs the matching Alpine `tesseract-ocr-data-<lang>` package, then add the code to **Languages**.
 
 ```dockerfile
-FROM archivr
+FROM ghcr.io/ybizeul/archivr:latest
 USER root
 RUN apk add --no-cache tesseract-ocr-data-deu
 USER archivr

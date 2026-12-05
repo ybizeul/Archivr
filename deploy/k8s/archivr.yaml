@@ -37,7 +37,7 @@ spec:
         fsGroup: 1000
       containers:
       - name: archivr
-        image: REPLACE_WITH_YOUR_REGISTRY/archivr:latest # the image you build and push from the Dockerfile
+        image: ghcr.io/ybizeul/archivr:latest # the official image; pin a release tag for production
         env:
           - name: PUBLIC_URL
             value: "https://archive.tynsoe.org"

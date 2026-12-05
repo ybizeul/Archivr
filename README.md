@@ -48,13 +48,12 @@ The full documentation is at **https://archivr.tynsoe.org/**: installation, guid
 
 ## Getting started
 
-The easiest way to run Archivr is the Docker image. It includes Tesseract (English and French) and Poppler.
+The easiest way to run Archivr is the official Docker image, `ghcr.io/ybizeul/archivr`. It includes Tesseract (English and French) and Poppler.
 
 ```sh
-docker build -t archivr .
 docker run -p 8080:8080 -v archivr-data:/data \
   -e PUBLIC_URL=http://localhost:8080 -e INIT_PASSWORD=change-me \
-  archivr
+  ghcr.io/ybizeul/archivr:latest
 ```
 
 Open http://localhost:8080 and sign in with `admin@archivr.local` and the password you set in `INIT_PASSWORD`.

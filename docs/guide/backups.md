@@ -27,7 +27,7 @@ docker run -p 8080:8080 -v archivr-data:/data \
   -e PUBLIC_URL=https://archive.example.org \
   -e LITESTREAM_REPLICA_URL=s3://my-bucket/archivr \
   -e AWS_ACCESS_KEY_ID=… -e AWS_SECRET_ACCESS_KEY=… -e AWS_REGION=eu-west-1 \
-  archivr
+  ghcr.io/ybizeul/archivr:latest
 ```
 
 For S3, set `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_REGION` when your provider needs it. For a local folder, use `file:///path/to/replica`.

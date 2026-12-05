@@ -72,10 +72,9 @@ features:
 ## Quick start
 
 ```sh
-docker build -t archivr .
 docker run -p 8080:8080 -v archivr-data:/data \
   -e PUBLIC_URL=http://localhost:8080 -e INIT_PASSWORD=change-me \
-  archivr
+  ghcr.io/ybizeul/archivr:latest
 ```
 
 Open <http://localhost:8080> and sign in with `admin@archivr.local` and the password you set. The [installation guide](/guide/installation) covers the rest.
