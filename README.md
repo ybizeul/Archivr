@@ -8,16 +8,16 @@ Documents arrive from a scanner folder, by email, or by upload. Each one gets a 
 
 ## Features
 
-- **Several ways in.** Drop files in a watch folder (a scanner or a sync tool), send them as email attachments, upload them in the browser, or import a whole [Paperless-ngx](#importing-from-paperless-ngx) library.
-- **Inbox for sorting.** New documents wait in the Inbox. Go through them one at a time, fill in the title, date, type, correspondent, tags and folder, and file them. Archivr suggests dates and titles it finds in the text. Keyboard shortcuts keep it fast, and **File all** handles the ticked ones in one go.
-- **Full-text search.** Search the text of every document, as well as titles, tags and correspondents. Accents and ligatures are ignored, words match from their start, and results show where the words were found. Press `Ctrl/⌘ K` anywhere to search.
-- **Text recognition.** Scans and photos are read with Tesseract, English and French by default, and PDFs with a text layer are used as they are. Languages and time limits are set in the Admin screen.
-- **Folders, types, tags.** Organise by folder, then narrow by type, tag, date range or recognition state. Switch between a list and a card view with page previews.
+- **Several ways in.** Drop files in a watch folder (a scanner or a sync tool), send them as email attachments, upload them in the browser, drop them anywhere on the page, or import a whole [Paperless-ngx](#importing-from-paperless-ngx) library.
+- **Inbox for sorting.** New documents wait in the Inbox. Go through them one at a time, fill in the title, date, type, correspondent, tags and folder, and file them. Archivr suggests dates and titles it finds in the text. The up and down arrows move through the queue, shift-click ticks a range, and **File all** handles the ticked ones in one go.
+- **Full-text search.** Search the text of every document, as well as titles, tags and correspondents. Accents and ligatures are ignored, words match from their start, and results show where the words were found. A number on its own finds that document. Press `Ctrl/⌘ K` anywhere to search.
+- **Text recognition.** Scans and photos are read with Tesseract, English and French by default, and PDFs with a text layer are used as they are. Pages are turned to match the document before they are read. Languages and a time limit per page are set in the Admin screen.
+- **Folders, types, tags.** Organise by folder, then narrow by type, tag, date range or recognition state. The library opens as cards, with a preview of each first page; switch to a list for the table. Inside a folder, its subfolders appear as cards, with a card to go up a level. Newest and oldest follow the date on the document. A new folder can be made from the document itself, and a folder can be moved from its menu.
 - **Favorites.** Press the bookmark on a document's page and it joins your **Favorites**, a special folder at the top of the folder list. It lists your marked documents wherever they are filed. Each user has their own favorites. A folder can be a favorite too: tick **Favorite** in its menu and it is listed under **Favorites**.
 - **Private folders.** Tick **Private** in a folder's menu and only you can see it, with its subfolders and documents. Other users, admins included, never see it in the folder list, in search, in tags or counts, and cannot open it by number. A private document that goes to Trash stays private there. An account that owns private folders cannot be deleted until they are shared or removed.
-- **Previews you can fix.** Open any document in the browser and turn it if it was scanned sideways. The file itself is never changed.
+- **Previews you can fix.** Open any document beside the folder list and turn it if it was scanned sideways. Turning it does not change the file. Step to the previous or next document, download the file, or replace it with a new scan. Replacing it keeps the number, title, folder and tags.
 - **Expiry dates.** Give a document a "valid until" date, such as an insurance certificate. The day after, it moves to Trash.
-- **Trash.** Deleted documents go to Trash first. Restore them, or delete them for good from there.
+- **Trash.** Deleted documents go to Trash first. Restore them, or delete them for good from there. An admin can empty Trash in one step.
 - **Share links.** Send one document to someone without an account, using a link that expires when you choose, from one minute to a year.
 - **MCP server.** Connect an AI client such as Cursor or Claude to `/api/v1/mcp` with a personal access token, and it can browse folders, search, and read documents with their metadata and text. It can also edit a document's title, date, type, correspondent, tags, folder and expiry, but cannot upload or delete, and it sees and changes only what its owner can. Create tokens under **API access** in the account menu. See [docs/api.md](docs/api.md#mcp-server).
 - **Several users.** Local accounts, or single sign-on with any OpenID Connect provider. Admins manage accounts, mail intake, document types and imports.
@@ -40,7 +40,7 @@ Documents arrive from a scanner folder, by email, or by upload. Each one gets a 
 
 ### Card view
 
-![The library as cards with page previews](docs/screenshots/cards.png)
+![The library opens as cards, with a preview of each first page](docs/screenshots/cards.png)
 
 ## Getting started
 
