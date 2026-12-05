@@ -32,7 +32,6 @@ Each import also records a source reference, so repeated scans and polls do noth
 Point your scanner, or a sync tool, at the watch folder. By default it is `ingest/` inside the data directory. Change it with [`WATCH_DIR`](../configuration).
 
 - A file is imported only when its size and modification time are unchanged across scans and it is at least two seconds old, so a file that is still being copied is never read.
-- A PDF with no end-of-file marker is held in place and read again when it changes.
 - Imported files move to `.imported/` inside the watch folder, and rejected ones to `.rejected/`. A name clash gets " (n)" added.
 
 ## Email
