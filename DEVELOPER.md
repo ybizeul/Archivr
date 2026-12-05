@@ -11,6 +11,8 @@ This file is for people who build, change or test Archivr. If you only want to r
 
 ## Documentation
 
+The documentation site (https://ybizeul.github.io/Archivr/) is built from `docs/` with VitePress and published by `.github/workflows/docs.yml`. To work on it, run `npm install && npm run dev` in `docs/`. The pages most useful to contributors:
+
 - [docs/architecture.md](docs/architecture.md): packages, mutation rules, intake, OCR, search, security notes.
 - [docs/data-model.md](docs/data-model.md): tables and what they hold.
 - [docs/api.md](docs/api.md): every route under `/api/v1`.

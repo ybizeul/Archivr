@@ -7,3 +7,5 @@ frontend/dist/
 backend/archivr
 backend/cmd/archivr/dist/*
 !backend/cmd/archivr/dist/.gitkeep
+docs/node_modules/
+docs/.vitepress/

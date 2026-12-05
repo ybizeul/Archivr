@@ -6,6 +6,10 @@ Documents arrive from a scanner folder, by email, or by upload. Each one gets a 
 
 ![The library, with folders, tags and search](docs/screenshots/library.png)
 
+## Documentation
+
+The full documentation is at **https://ybizeul.github.io/Archivr/**: installation, guides, configuration, the HTTP API, the MCP server and the architecture notes. Its source is in [`docs/`](docs/).
+
 ## Features
 
 - **Several ways in.** Drop files in a watch folder (a scanner or a sync tool), send them as email attachments, upload them in the browser, drop them anywhere on the page, or import a whole [Paperless-ngx](#importing-from-paperless-ngx) library.

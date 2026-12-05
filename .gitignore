@@ -20,3 +20,8 @@ frontend/public/pdfjs/
 .idea/
 .vscode/*
 !.vscode/settings.json
+
+# Documentation site
+docs/node_modules/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
