@@ -1,6 +1,6 @@
 # Installation
 
-The easiest way to run Archivr is the official image, `ghcr.io/ybizeul/archivr`. It includes Tesseract (English and French) and Poppler, so text recognition and previews work out of the box. You do not need to build anything.
+The easiest way to run Archivr is the official image, `ghcr.io/ybizeul/archivr`. It includes Tesseract (English, French, German, Spanish, Italian, Portuguese, Dutch and Polish) and Poppler, so text recognition and previews work out of the box. You do not need to build anything.
 
 ## Run with Docker
 

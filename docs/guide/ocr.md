@@ -2,7 +2,7 @@
 
 Archivr reads every document so you can search its text. It uses [Tesseract](https://github.com/tesseract-ocr/tesseract) for images and scans, and [Poppler](https://poppler.freedesktop.org) to read and render PDFs.
 
-The Docker image includes both, with English and French.
+The Docker image includes both, with English, French, German, Spanish, Italian, Portuguese, Dutch and Polish. English and French are ticked by default.
 
 ## How a document is read
 
@@ -25,10 +25,12 @@ Set these in **Admin → Text recognition**:
 | Setting | Notes |
 | --- | --- |
 | Enabled | Turns recognition on or off. |
-| Languages | Tesseract codes joined by `+`, such as `eng+fra`. |
+| Languages | Tick the languages your documents are written in. Every installed language is listed. Archivr stores them as Tesseract codes joined by `+`, such as `eng+fra`. |
 | Time limit per page | 30 to 1800 seconds. Rendering a page and reading it both count against that page's limit. |
 
 The same screen reports which engines were found, which languages are installed, and how many documents have no text.
+
+Tick only the languages you need. Tesseract tries every ticked language on each page, so reading gets slower, and can get less accurate, as the list grows. A new language list applies to documents read from then on. Documents that already have text keep it until you use **Run OCR again** on them.
 
 ## Statuses
 
@@ -53,13 +55,13 @@ The same screen reports which engines were found, which languages are installed,
 
 ## Adding a language
 
-The container ships with `eng` and `fra`. To read other languages, build an image that installs the matching Alpine `tesseract-ocr-data-<lang>` package, then add the code to **Languages**.
+The container ships with `eng`, `fra`, `deu`, `spa`, `ita`, `por`, `nld` and `pol`. For any other language, build an image that installs the matching Alpine `tesseract-ocr-data-<lang>` package. It then appears as a checkbox in **Languages**.
 
 ```dockerfile
 FROM ghcr.io/ybizeul/archivr:latest
 USER root
-RUN apk add --no-cache tesseract-ocr-data-deu
+RUN apk add --no-cache tesseract-ocr-data-rus
 USER archivr
 ```
 
-Then set the languages to `eng+fra+deu`.
+Then tick Russian in **Languages**.

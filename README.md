@@ -15,7 +15,7 @@ The full documentation is at **https://archivr.tynsoe.org/**: installation, guid
 - **Several ways in.** Drop files in a watch folder (a scanner or a sync tool), send them as email attachments, upload them in the browser, drop them anywhere on the page, or import a whole [Paperless-ngx](#importing-from-paperless-ngx) library.
 - **Inbox for sorting.** New documents wait in the Inbox. Go through them one at a time, fill in the title, date, type, correspondent, tags and folder, and file them. Archivr suggests dates and titles it finds in the text. The up and down arrows move through the queue, shift-click ticks a range, and **File all** handles the ticked ones in one go.
 - **Full-text search.** Search the text of every document, as well as titles, tags and correspondents. Accents and ligatures are ignored, words match from their start, and results show where the words were found. A number on its own finds that document. Press `Ctrl/⌘ K` anywhere to search.
-- **Text recognition.** Scans and photos are read with Tesseract, English and French by default, and PDFs with a text layer are used as they are. Pages are turned to match the document before they are read. Languages and a time limit per page are set in the Admin screen.
+- **Text recognition.** Scans and photos are read with Tesseract, English and French by default, and PDFs with a text layer are used as they are. Pages are turned to match the document before they are read. Tick the languages you need (eight western languages are bundled) and set a time limit per page in the Admin screen.
 - **Folders, types, tags.** Organise by folder, then narrow by type, tag, date range or recognition state. The library opens as cards, with a preview of each first page; switch to a list for the table. Inside a folder, its subfolders appear as cards, with a card to go up a level. Newest and oldest follow the date on the document. A new folder can be made from the document itself, and a folder can be moved from its menu.
 - **Favorites.** Press the bookmark on a document's page and it joins your **Favorites**, a special folder at the top of the folder list. It lists your marked documents wherever they are filed. Each user has their own favorites. A folder can be a favorite too: tick **Favorite** in its menu and it is listed under **Favorites**.
 - **Private folders.** Tick **Private** in a folder's menu and only you can see it, with its subfolders and documents. Other users, admins included, never see it in the folder list, in search, in tags or counts, and cannot open it by number. A private document that goes to Trash stays private there. An account that owns private folders cannot be deleted until they are shared or removed.
@@ -48,7 +48,7 @@ The full documentation is at **https://archivr.tynsoe.org/**: installation, guid
 
 ## Getting started
 
-The easiest way to run Archivr is the official Docker image, `ghcr.io/ybizeul/archivr`. It includes Tesseract (English and French) and Poppler.
+The easiest way to run Archivr is the official Docker image, `ghcr.io/ybizeul/archivr`. It includes Tesseract (English, French, German, Spanish, Italian, Portuguese, Dutch and Polish) and Poppler.
 
 ```sh
 docker run -p 8080:8080 -v archivr-data:/data \
@@ -144,7 +144,7 @@ Document numbers start at 10000 and are never reused.
 - Email intake reads unread messages only. Mail is marked read after its attachments are filed.
 - Files over 100 MB are refused.
 - One server process per data directory. SQLite and the file tree are not shared between instances.
-- The Docker image includes Tesseract (English and French) and Poppler. Outside the container, without Tesseract, documents are marked OCR `skipped`, and without Poppler, PDFs get no text and no preview. **Admin → Text recognition** says what is missing, and **Run OCR again** fixes skipped documents once the tools are installed.
+- The Docker image includes Tesseract (English, French, German, Spanish, Italian, Portuguese, Dutch and Polish) and Poppler. Outside the container, without Tesseract, documents are marked OCR `skipped`, and without Poppler, PDFs get no text and no preview. **Admin → Text recognition** says what is missing, and **Run OCR again** fixes skipped documents once the tools are installed.
 
 ## For developers
 

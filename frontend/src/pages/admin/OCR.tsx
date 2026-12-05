@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Alert, Badge, Button, Group, Loader, NumberInput, Stack, Switch, Text, TextInput } from '@mantine/core'
+import { Alert, Badge, Button, Checkbox, Group, Loader, NumberInput, SimpleGrid, Stack, Switch, Text } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../api/client'
 import { keys, useOCRSettings } from '../../api/queries'
 import type { OCRSettings } from '../../api/types'
 import { errorMessage } from '../../lib/format'
+import { ocrLanguageChoices, ocrLanguageName, splitLanguages } from '../../lib/ocrLanguages'
 
 export function OCRSettingsPanel() {
   const settings = useOCRSettings()
@@ -17,14 +18,16 @@ export function OCRSettingsPanel() {
 function OCRForm({ initial }: { initial: OCRSettings }) {
   const qc = useQueryClient()
   const [enabled, setEnabled] = useState(initial.enabled)
-  const [languages, setLanguages] = useState(initial.languages)
+  const [languages, setLanguages] = useState<string[]>(() => splitLanguages(initial.languages))
   const [timeout, setTimeoutSeconds] = useState<number | string>(initial.timeout_seconds)
+  const choices = ocrLanguageChoices(initial.installed_languages, splitLanguages(initial.languages))
+  const installedCount = initial.installed_languages.filter((c) => c !== 'osd').length
 
   const save = useMutation({
     mutationFn: () =>
       api.put<OCRSettings>('/admin/settings/ocr', {
         enabled,
-        languages: languages.trim(),
+        languages: languages.join('+'),
         timeout_seconds: Number(timeout) || 300,
       }),
     onSuccess: () => {
@@ -59,22 +62,9 @@ function OCRForm({ initial }: { initial: OCRSettings }) {
           </Badge>
         </Group>
         <Text size="sm" c="dimmed">
-          {initial.installed_languages.length} language{initial.installed_languages.length === 1 ? '' : 's'} installed. The
-          ones in use are checked below.
+          {installedCount} language{installedCount === 1 ? '' : 's'} installed. Tick the ones your documents are
+          written in below.
         </Text>
-        <Group gap={6}>
-          {initial.languages
-            .split('+')
-            .filter(Boolean)
-            .map((code) => {
-              const ok = initial.installed_languages.includes(code)
-              return (
-                <Badge key={code} variant="outline" color={ok ? 'prussian' : 'oxide'} radius="sm" className="ax-mono">
-                  {code} {ok ? '' : '· missing'}
-                </Badge>
-              )
-            })}
-        </Group>
         {!initial.tesseract && (
           <Alert color="oxide" variant="light" title="OCR is off">
             Install Tesseract to read text from scans. Archivr keeps the files either way.
@@ -82,7 +72,7 @@ function OCRForm({ initial }: { initial: OCRSettings }) {
         )}
         {initial.missing_languages.length > 0 && (
           <Alert color="oxide" variant="light" title="Missing language data">
-            Install the Tesseract data for {initial.missing_languages.join(', ')}, or remove it from the list below.
+            Install the Tesseract data for {initial.missing_languages.join(', ')}, or untick it below.
           </Alert>
         )}
         {!initial.poppler && (
@@ -93,13 +83,37 @@ function OCRForm({ initial }: { initial: OCRSettings }) {
       </Stack>
 
       <Switch label="Read text from new documents" checked={enabled} onChange={(e) => setEnabled(e.currentTarget.checked)} />
-      <TextInput
+      <Checkbox.Group
         label="Languages"
-        description="Tesseract codes joined with +, for example eng+fra."
+        description="Every ticked language is tried on each page, so reading takes longer the more you tick. Tick only what you need."
         value={languages}
-        onChange={(e) => setLanguages(e.currentTarget.value)}
-        error={languages && !/^[A-Za-z_]+(\+[A-Za-z_]+)*$/.test(languages.trim()) ? 'Use codes like eng+fra' : undefined}
-      />
+        onChange={setLanguages}
+        error={languages.length === 0 ? 'Tick at least one language' : undefined}
+      >
+        <SimpleGrid cols={{ base: 2, xs: 3 }} spacing="xs" mt="xs">
+          {choices.map((code) => {
+            const installed = initial.installed_languages.includes(code)
+            return (
+              <Checkbox
+                key={code}
+                value={code}
+                label={
+                  <>
+                    {ocrLanguageName(code)}
+                    {!installed && initial.tesseract && (
+                      <Text span size="xs" c="oxide" ml={6}>
+                        not installed
+                      </Text>
+                    )}
+                  </>
+                }
+                description={ocrLanguageName(code) === code ? undefined : code}
+                styles={{ description: { fontFamily: 'var(--mantine-font-family-monospace)' } }}
+              />
+            )
+          })}
+        </SimpleGrid>
+      </Checkbox.Group>
       <NumberInput
         label="Time limit per page (seconds)"
         description="Between 30 and 1800 seconds. Each page of a scan has this long to be rendered and read."
@@ -110,7 +124,7 @@ function OCRForm({ initial }: { initial: OCRSettings }) {
         w={260}
       />
       <Group justify="flex-end">
-        <Button onClick={() => save.mutate()} loading={save.isPending}>
+        <Button onClick={() => save.mutate()} loading={save.isPending} disabled={languages.length === 0}>
           Save OCR settings
         </Button>
       </Group>

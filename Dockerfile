@@ -18,8 +18,9 @@ COPY backend/ ./
 COPY --from=web /src/frontend/dist/ ./cmd/archivr/dist/
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/archivr ./cmd/archivr
 
-# 3. Runtime: the server plus the OCR tools it calls. Tesseract reads English and French,
-# and the OSD data lets it detect sideways pages.
+# 3. Runtime: the server plus the OCR tools it calls. Tesseract reads the western
+# languages below (English and French are on by default, the rest are ticked in
+# Admin -> Text recognition), and the OSD data lets it detect sideways pages.
 FROM alpine:3.21
 ARG TARGETARCH
 
@@ -39,7 +40,9 @@ RUN set -eux; \
 
 RUN apk add --no-cache \
       ca-certificates tzdata \
-      tesseract-ocr tesseract-ocr-data-eng tesseract-ocr-data-fra tesseract-ocr-data-osd \
+      tesseract-ocr tesseract-ocr-data-osd \
+      tesseract-ocr-data-eng tesseract-ocr-data-fra tesseract-ocr-data-deu tesseract-ocr-data-spa \
+      tesseract-ocr-data-ita tesseract-ocr-data-por tesseract-ocr-data-nld tesseract-ocr-data-pol \
       poppler-utils \
  && adduser -D -h /data archivr
 COPY --from=api /out/archivr /usr/local/bin/archivr
