@@ -23,8 +23,11 @@ Archivr proposes dates and titles it finds in the document's text. Nothing is sa
 ## Moving through the queue
 
 - The up and down arrows move through the queue.
-- Shift-click ticks a range of documents.
-- **File all** files every ticked document in one go.
+- Tick the box beside a document to add it to a batch. Shift-click ticks a range of documents, and shift-click on a ticked box unticks a range.
+
+### Narrowing the queue
+
+The bar above the queue filters it by **Type** and **Correspondent**, and by **Tags**. Tags match all of the ones you pick. The counts beside each choice show how many documents match.
 
 ### Keyboard shortcuts
 
@@ -35,6 +38,27 @@ Archivr proposes dates and titles it finds in the document's text. Nothing is sa
 | `T` | Focus the title. |
 | `S` | Focus the folder. |
 | `Ctrl/⌘ K` | Open search, from any screen. |
+
+## Filing several documents at once
+
+Use **File all** when a batch of documents goes to the same folder and shares some details, such as a scanned bundle from one sender.
+
+1. Tick the documents to file. If you tick none, the batch is the whole queue, or only the documents that match the filters above it.
+2. Open any document and fill in its card. **Folder** is required. Change any other field the batch should share.
+3. Click **File selected** when you have ticked documents, or **File all** when you have not. The count on the button is the number of documents in the batch.
+4. Check the dialog, which lists the changes, and click **File all**.
+
+Only the fields you changed on the card are applied to the batch. Every other field stays as each document has it.
+
+- **Folder** is always applied.
+- **Date**, **Type** and **Correspondent** are applied when you enter a value.
+- **Valid until** is applied when you change it. Clearing it clears it on every document in the batch.
+- **Tags** you add are merged with the tags each document already has. Tags you remove from the card are not taken off the other documents. Emptying the tags field removes every tag from every document in the batch.
+- **Title** is never changed. Each document keeps its own, so the title is not needed for a batch.
+
+Archivr files the documents one after another and shows how many could not be filed. Documents that fail stay in the Inbox, and the rest are filed. Ticks are cleared when the batch is done.
+
+**File all** is unavailable until the whole inbox has loaded in the background, so a large inbox may take a moment to become ready.
 
 ## Reading the document
 
