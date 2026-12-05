@@ -10,7 +10,7 @@ The Docker image includes both, with English, French, German, Spanish, Italian, 
 2. Otherwise, the first 40 pages are rendered and read page by page, with the configured languages.
 3. Images (PNG, JPEG, TIFF, WebP) are read with Tesseract directly.
 
-The render resolution follows the scan, between 150 and 300 dpi. A 150 ppi scan is rendered at 150 dpi, which is about twice as fast as 300 dpi with the same numbers read.
+The render resolution follows the scan, between 150 and 300 dpi.
 
 ### Turning pages upright
 
