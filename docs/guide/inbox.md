@@ -1,6 +1,6 @@
 # Sorting the Inbox
 
-New documents wait in the **Inbox**, a system folder that cannot be renamed, moved or deleted. Go through them one at a time, fill in the details and file them.
+New documents wait in the **Inbox**, a system folder that cannot be renamed, moved or deleted. Go through them one at a time, fill in the details and file them. Or tick several that share a folder and details, and file them as a batch with **File all**. See [Filing several documents at once](#filing-several-documents-at-once).
 
 ![Filing a new document from the inbox](../screenshots/inbox.png)
 
