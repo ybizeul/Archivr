@@ -78,7 +78,7 @@ The documentation is a [VitePress](https://vitepress.dev) site in `docs/`. Pages
 ```sh
 cd docs
 npm install
-npm run dev        # live preview at http://localhost:5173/Archivr/
+npm run dev        # live preview at http://localhost:5173/
 npm run build      # production build into docs/.vitepress/dist
 npm run preview    # serve the production build
 ```
@@ -101,4 +101,4 @@ To add a page, create the Markdown file and add it to the `sidebar` in `docs/.vi
 
 One-time setup: in the repository, open **Settings → Pages** and set **Source** to **GitHub Actions**.
 
-The site is served under `/Archivr/`. If you fork it under another name, or use a custom domain, set `DOCS_BASE` in the workflow, for example `/` for a custom domain.
+The site is served from the custom domain `archivr.tynsoe.org`, set in **Settings → Pages**, so its files live at the root. The workflow reads the base path from the Pages URL and passes it as `DOCS_BASE`: `/` with a custom domain, `/<repo>/` without one. When you build locally, `DOCS_BASE` defaults to `/`.

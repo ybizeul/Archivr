@@ -1,8 +1,8 @@
 import { defineConfig } from 'vitepress'
 
-// The site is served from https://<owner>.github.io/<repo>/, so assets live under a
-// sub-path. The deploy workflow passes DOCS_BASE; "/" suits a custom domain.
-const base = process.env.DOCS_BASE ?? '/Archivr/'
+// The site is served from https://archivr.tynsoe.org/, so assets live at the root. The
+// deploy workflow passes DOCS_BASE from the Pages URL ("/<repo>/" without a custom domain).
+const base = process.env.DOCS_BASE ?? '/'
 const repo = 'https://github.com/ybizeul/Archivr'
 
 export default defineConfig({

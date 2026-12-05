@@ -8,7 +8,7 @@ Documents arrive from a scanner folder, by email, or by upload. Each one gets a 
 
 ## Documentation
 
-The full documentation is at **https://ybizeul.github.io/Archivr/**: installation, guides, configuration, the HTTP API, the MCP server and the architecture notes. Its source is in [`docs/`](docs/).
+The full documentation is at **https://archivr.tynsoe.org/**: installation, guides, configuration, the HTTP API, the MCP server and the architecture notes. Its source is in [`docs/`](docs/).
 
 ## Features
 
