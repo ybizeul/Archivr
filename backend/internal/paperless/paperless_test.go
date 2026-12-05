@@ -212,13 +212,17 @@ func TestImportFilesDocumentsWithMetadata(t *testing.T) {
 		t.Fatalf("problems = %v", p.Problems)
 	}
 
-	docs, total, err := f.st.ListDocuments(context.Background(), store.DocFilter{Limit: 50, Sort: "oldest"})
+	docs, total, err := f.st.ListDocuments(context.Background(), store.DocFilter{Limit: 50})
 	if err != nil || total != 3 {
 		t.Fatalf("documents = %d, %v", total, err)
 	}
-	lease := docs[0]
-	if lease.Title != "Lease 2026" {
-		t.Errorf("title = %q, want whitespace collapsed", lease.Title)
+	byTitle := map[string]store.Document{}
+	for _, d := range docs {
+		byTitle[d.Title] = d
+	}
+	lease, ok := byTitle["Lease 2026"]
+	if !ok {
+		t.Fatal("Lease 2026 missing; title whitespace was not collapsed")
 	}
 	if lease.DocumentDate == nil || *lease.DocumentDate != "2026-03-04" {
 		t.Errorf("date = %v", lease.DocumentDate)
@@ -239,15 +243,16 @@ func TestImportFilesDocumentsWithMetadata(t *testing.T) {
 		t.Errorf("folder = %d, want INBOX", lease.Folder.ID)
 	}
 
-	contract := docs[1]
+	contract := byTitle["Contract"]
 	if contract.Mime != "application/pdf" || contract.DocumentDate == nil || *contract.DocumentDate != "2025-12-01" {
 		t.Errorf("contract = mime %q date %v", contract.Mime, contract.DocumentDate)
 	}
-	if docs[2].Correspondent != "" {
-		t.Errorf("document without a correspondent got %q", docs[2].Correspondent)
+	plain := byTitle["No type"]
+	if plain.Correspondent != "" {
+		t.Errorf("document without a correspondent got %q", plain.Correspondent)
 	}
-	if docs[2].DocumentDate != nil || docs[2].Type != nil {
-		t.Errorf("document without metadata got date %v type %v", docs[2].DocumentDate, docs[2].Type)
+	if plain.DocumentDate != nil || plain.Type != nil {
+		t.Errorf("document without metadata got date %v type %v", plain.DocumentDate, plain.Type)
 	}
 }
 
@@ -480,15 +485,23 @@ func TestImportFilesDocumentsByTagMapping(t *testing.T) {
 		t.Fatalf("by folder = %v", p.ByFolder)
 	}
 
-	docs, _, err := f.st.ListDocuments(ctx, store.DocFilter{Limit: 10, Sort: "oldest"})
+	docs, _, err := f.st.ListDocuments(ctx, store.DocFilter{Limit: 10})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if docs[0].Folder.Path != "2026" || docs[1].Folder.Path != "Unsorted" || docs[2].Folder.Path != "Unsorted" {
-		t.Fatalf("folders = %q %q %q", docs[0].Folder.Path, docs[1].Folder.Path, docs[2].Folder.Path)
+	folders := map[string]string{}
+	var lease store.Document
+	for _, d := range docs {
+		folders[d.Title] = d.Folder.Path
+		if d.Title == "Lease 2026" {
+			lease = d
+		}
+	}
+	if folders["Lease 2026"] != "2026" || folders["Contract"] != "Unsorted" || folders["No type"] != "Unsorted" {
+		t.Fatalf("folders = %v", folders)
 	}
 	// The files are really in the folder, not just the row.
-	if _, err := f.arch.Layout.DocumentFile(docs[0].Folder.Path, docs[0].Filename); err != nil {
+	if _, err := f.arch.Layout.DocumentFile(lease.Folder.Path, lease.Filename); err != nil {
 		t.Fatal(err)
 	}
 }

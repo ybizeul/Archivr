@@ -86,7 +86,7 @@ type DocFilter struct {
 	From            string // document_date lower bound, YYYY-MM-DD
 	To              string // document_date upper bound, YYYY-MM-DD
 	OCRStatus       string
-	Sort            string // relevance, newest, oldest, date, title
+	Sort            string // relevance, newest, oldest, date, title. newest and oldest use the document date, then the day it was filed.
 	Limit           int
 	Offset          int
 	ExcludeFolderID int64 // when set, documents in this folder are left out
@@ -373,7 +373,7 @@ func (s *Store) listByDocumentNumber(ctx context.Context, f DocFilter, number in
 
 func numberFirst(sort string) bool {
 	switch sort {
-	case "oldest", "date", "title":
+	case "newest", "oldest", "date", "title":
 		return false
 	default:
 		return true
@@ -384,8 +384,10 @@ func numberFirst(sort string) bool {
 // has no table aliases, so it cannot reuse orderBy.
 func numberOrder(sort string) string {
 	switch sort {
+	case "newest":
+		return chronoOrder("", "DESC")
 	case "oldest":
-		return "id ASC"
+		return chronoOrder("", "ASC")
 	case "date":
 		return "document_date IS NULL, document_date DESC, id DESC"
 	case "title":
@@ -416,8 +418,10 @@ func orderBy(sort string, ranked bool) string {
 		if ranked {
 			return searchRank + ", d.id DESC"
 		}
+	case "newest":
+		return chronoOrder("d.", "DESC")
 	case "oldest":
-		return "d.id ASC"
+		return chronoOrder("d.", "ASC")
 	case "date":
 		return "d.document_date IS NULL, d.document_date DESC, d.id DESC"
 	case "title":
@@ -426,7 +430,15 @@ func orderBy(sort string, ranked bool) string {
 	if ranked {
 		return searchRank + ", d.id DESC"
 	}
-	return "d.id DESC"
+	return chronoOrder("d.", "DESC")
+}
+
+// chronoOrder sorts by the date on the document. A document with no date uses
+// the day it was filed. created_at, then id, breaks ties. prefix is "d." on
+// the documents table and empty when the columns have no table alias.
+func chronoOrder(prefix, dir string) string {
+	day := "COALESCE(" + prefix + "document_date, substr(" + prefix + "created_at, 1, 10))"
+	return day + " " + dir + ", " + prefix + "created_at " + dir + ", " + prefix + "id " + dir
 }
 
 // The folded column is weighted 0: it can make a row match, but it must not

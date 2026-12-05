@@ -141,7 +141,7 @@ type Filters struct {
 // ListInput is the input of list_documents.
 type ListInput struct {
 	Filters
-	Sort string `json:"sort,omitempty" jsonschema:"newest (default, by date filed), oldest, date (by document date, newest first) or title"`
+	Sort string `json:"sort,omitempty" jsonschema:"newest (default: the date on the document, or the day it was filed when it has none), oldest, date (by document date only, newest first, undated last) or title"`
 }
 
 // SearchInput is the input of search_documents.
