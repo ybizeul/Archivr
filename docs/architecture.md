@@ -31,7 +31,7 @@ Archivr is one Go process. It serves the API, the embedded web app, the OCR work
 | `internal/preview` | Thumbnails, cached by content hash. |
 | `internal/suggest` | Dates and titles proposed from OCR text. Suggestions only; the user decides. |
 | `internal/auth` | Local passwords (argon2id), session tokens, personal access tokens, OIDC flow, login rate limiting. |
-| `internal/mcp` | The read-only MCP server: its tools and resources, built per request for one user. It reads through the store's viewer-scoped methods and knows nothing about HTTP authentication. |
+| `internal/mcp` | The MCP server: its tools and resources, built per request for one user. It reads through the store's viewer-scoped methods and changes document metadata only through `internal/archive`, with the user as the actor. It knows nothing about HTTP authentication. |
 | `internal/api` | HTTP handlers, the route table, and the error format. |
 
 ## Mutation rules

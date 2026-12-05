@@ -65,6 +65,7 @@ func (t *tools) register(srv *mcp.Server) {
 		Description: "List the document types, correspondents and tags in the archive with their document counts, most used first. Use it to find valid values for the type_id and tag filters. The optional query narrows correspondents and tags by name.",
 		Annotations: readOnly("List types, correspondents and tags"),
 	}, t.listCatalog)
+	t.registerWrite(srv)
 
 	srv.AddResourceTemplate(&mcp.ResourceTemplate{
 		Name:        "document",

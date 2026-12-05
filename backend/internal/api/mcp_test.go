@@ -143,20 +143,133 @@ func TestMCPListsTools(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	writers := map[string]bool{"update_document": true, "add_document_tags": true, "remove_document_tags": true}
 	got := map[string]bool{}
 	for _, tool := range res.Tools {
 		got[tool.Name] = true
-		if tool.Annotations == nil || !tool.Annotations.ReadOnlyHint {
-			t.Errorf("tool %s is not marked read-only", tool.Name)
+		if tool.Annotations == nil || tool.Annotations.ReadOnlyHint == writers[tool.Name] {
+			t.Errorf("tool %s has the wrong read-only mark", tool.Name)
 		}
 	}
-	for _, want := range []string{"list_folders", "list_documents", "search_documents", "get_document", "get_document_file", "list_catalog"} {
+	for _, want := range []string{"list_folders", "list_documents", "search_documents", "get_document", "get_document_file", "list_catalog",
+		"update_document", "add_document_tags", "remove_document_tags"} {
 		if !got[want] {
 			t.Errorf("missing tool %s; have %v", want, got)
 		}
 	}
-	if len(res.Tools) != 6 {
-		t.Errorf("%d tools, want 6 and all read-only", len(res.Tools))
+	if len(res.Tools) != 9 {
+		t.Errorf("%d tools, want 9", len(res.Tools))
+	}
+}
+
+type mcpFullDoc struct {
+	mcpDoc
+	DocumentDate  *string `json:"document_date"`
+	Correspondent string  `json:"correspondent"`
+	ValidUntil    *string `json:"valid_until"`
+}
+
+func TestMCPUpdatesMetadata(t *testing.T) {
+	f := newFixture(t)
+	c := readerCookie(t, f)
+	taxes := f.newFolder(c, "Taxes", 0)
+	id := f.uploadInto(c, archive.InboxID, "scan", map[string]any{
+		"title": "Unfiled paper", "tags": []string{"Old", "keep"}, "correspondent": "Nobody", "document_date": "2020-01-01",
+	})
+	f.setText(id, "wibble wobble")
+	cs := f.mcpClient(c)
+
+	var doc mcpFullDoc
+	toolOK(t, cs, "update_document", map[string]any{
+		"id": id, "title": "Tax return 2025", "document_date": "2026-02-03", "type": "Tax", "correspondent": "  IRS  ",
+		"tags": []string{"tax", "TAX", " 2025 "}, "folder_id": taxes.ID, "valid_until": "2099-01-01",
+	}, &doc)
+	if doc.Title != "Tax return 2025" || doc.DocumentDate == nil || *doc.DocumentDate != "2026-02-03" || doc.Type != "Tax" ||
+		doc.Correspondent != "IRS" || doc.FolderID != taxes.ID || doc.ValidUntil == nil || *doc.ValidUntil != "2099-01-01" ||
+		len(doc.Tags) != 2 {
+		t.Errorf("update_document = %+v", doc)
+	}
+
+	// Fields left out stay; the text is intact and the search index follows the change.
+	toolOK(t, cs, "update_document", map[string]any{"id": id, "title": "Return"}, &doc)
+	if doc.Title != "Return" || doc.Type != "Tax" || doc.Correspondent != "IRS" || doc.FolderID != taxes.ID {
+		t.Errorf("partial update = %+v", doc)
+	}
+	var list mcpList
+	toolOK(t, cs, "search_documents", map[string]any{"query": "irs"}, &list)
+	if got := list.ids(); len(got) != 1 || got[0] != id {
+		t.Errorf("search by new correspondent = %v", got)
+	}
+	var text struct {
+		Text string `json:"text"`
+	}
+	toolOK(t, cs, "get_document", map[string]any{"id": id}, &text)
+	if text.Text != "wibble wobble" {
+		t.Errorf("text = %q", text.Text)
+	}
+
+	// Empty strings clear, an empty tag list removes every tag.
+	toolOK(t, cs, "update_document", map[string]any{
+		"id": id, "document_date": "", "type": "", "correspondent": "", "valid_until": "", "tags": []string{},
+	}, &doc)
+	if doc.DocumentDate != nil || doc.Type != "" || doc.Correspondent != "" || doc.ValidUntil != nil || len(doc.Tags) != 0 {
+		t.Errorf("clearing = %+v", doc)
+	}
+
+	// Tags one at a time.
+	toolOK(t, cs, "add_document_tags", map[string]any{"id": id, "tags": []string{"a", "B"}}, &doc)
+	toolOK(t, cs, "add_document_tags", map[string]any{"id": id, "tags": []string{"b", "c"}}, &doc)
+	if strings.Join(doc.Tags, ",") != "a,B,c" {
+		t.Errorf("after add = %v", doc.Tags)
+	}
+	toolOK(t, cs, "remove_document_tags", map[string]any{"id": id, "tags": []string{"A", "missing"}}, &doc)
+	if strings.Join(doc.Tags, ",") != "B,c" {
+		t.Errorf("after remove = %v", doc.Tags)
+	}
+
+	// Bad input is refused and changes nothing.
+	toolFails(t, cs, "update_document", map[string]any{"id": id})
+	toolFails(t, cs, "update_document", map[string]any{"id": id, "title": "   "})
+	toolFails(t, cs, "update_document", map[string]any{"id": id, "document_date": "tomorrow"})
+	toolFails(t, cs, "update_document", map[string]any{"id": id, "folder_id": 99999})
+	toolFails(t, cs, "update_document", map[string]any{"id": 424242, "title": "x"})
+	toolFails(t, cs, "update_document", map[string]any{"id": 0, "title": "x"})
+	toolFails(t, cs, "add_document_tags", map[string]any{"id": id, "tags": []string{"  "}})
+	toolFails(t, cs, "remove_document_tags", map[string]any{"id": 424242, "tags": []string{"a"}})
+	toolOK(t, cs, "get_document", map[string]any{"id": id}, &doc)
+	if doc.Title != "Return" || strings.Join(doc.Tags, ",") != "B,c" {
+		t.Errorf("a refused call changed the document: %+v", doc)
+	}
+}
+
+// A client cannot change a document it cannot see, nor file one into a folder it cannot see.
+func TestMCPUpdateKeepsPrivateFoldersPrivate(t *testing.T) {
+	f := newFixture(t)
+	owner, admin := readerCookie(t, f), adminCookie(t, f)
+	secret := f.newFolder(owner, "Secret", 0)
+	hidden := f.uploadInto(owner, secret.ID, "hidden", map[string]any{"title": "Hidden diary"})
+	open := f.uploadInto(owner, archive.InboxID, "open", map[string]any{"title": "Open diary"})
+	if rec := f.setPrivate(owner, secret.ID, true); rec.Code != http.StatusOK {
+		t.Fatalf("make private: %d %s", rec.Code, rec.Body.String())
+	}
+
+	adminCS := f.mcpClient(admin)
+	missing := toolFails(t, adminCS, "update_document", map[string]any{"id": 424242, "title": "x"})
+	if msg := toolFails(t, adminCS, "update_document", map[string]any{"id": hidden, "title": "Pwned"}); msg != missing {
+		t.Errorf("hidden document says %q, missing says %q", msg, missing)
+	}
+	toolFails(t, adminCS, "add_document_tags", map[string]any{"id": hidden, "tags": []string{"x"}})
+	toolFails(t, adminCS, "remove_document_tags", map[string]any{"id": hidden, "tags": []string{"x"}})
+	toolFails(t, adminCS, "update_document", map[string]any{"id": open, "folder_id": secret.ID})
+
+	var doc mcpDoc
+	toolOK(t, f.mcpClient(owner), "get_document", map[string]any{"id": hidden}, &doc)
+	if doc.Title != "Hidden diary" || len(doc.Tags) != 0 {
+		t.Errorf("the hidden document changed: %+v", doc)
+	}
+	toolOK(t, f.mcpClient(owner), "get_document", map[string]any{"id": open}, &doc)
+	if doc.FolderID != archive.InboxID {
+		t.Errorf("the open document moved to %d", doc.FolderID)
 	}
 }
 

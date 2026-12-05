@@ -1,8 +1,10 @@
 // Package mcp serves the archive to Model Context Protocol clients over Streamable HTTP.
 //
-// The server is read-only: a client can browse folders, list and search documents, and read a
-// document's metadata, text and file. Every tool acts for one signed-in user and sees what
-// that user sees in the web app, private folders included and nothing more.
+// A client can browse folders, list and search documents, and read a document's metadata,
+// text and file. It can also change a document's metadata (title, date, type, correspondent,
+// tags, folder and expiry), but it cannot upload, replace or delete anything. Every tool acts
+// for one signed-in user and sees and changes what that user can in the web app, private
+// folders included and nothing more.
 package mcp
 
 import (
@@ -10,9 +12,11 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/archivr/backend/internal/archive"
 	"github.com/archivr/backend/internal/storage"
 	"github.com/archivr/backend/internal/store"
 )
@@ -22,13 +26,16 @@ const instructions = `Archivr is a private document archive. Documents are filed
 Use list_folders to browse the folder tree, list_documents to list a folder, search_documents for full-text ` +
 	`search or a document number, and get_document to read one document with its metadata and text. list_catalog shows the document ` +
 	`types, correspondents and tags that can be used as filters. get_document_file returns the original file.
-Everything is read-only.`
+update_document, add_document_tags and remove_document_tags change a document's metadata: title, date, type, ` +
+	`correspondent, tags, folder and expiry. Nothing can be created or deleted, and the files and text are never changed.`
 
-// Deps are what the tools read from.
+// Deps are what the tools read from and change through. Archive carries every change to a
+// document, so the files, search index and sidecars stay in step with the database.
 type Deps struct {
-	Store  *store.Store
-	Layout storage.Layout
-	Log    *slog.Logger
+	Store   *store.Store
+	Archive *archive.Service
+	Layout  storage.Layout
+	Log     *slog.Logger
 }
 
 type ctxKey struct{}
@@ -93,6 +100,8 @@ func (t *tools) fail(err error, what string) error {
 		return errors.New(what + " not found")
 	case errors.As(err, new(userError)):
 		return err
+	case errors.Is(err, archive.ErrInvalid):
+		return errors.New(strings.TrimPrefix(err.Error(), archive.ErrInvalid.Error()+": "))
 	}
 	t.Log.Error("mcp request failed", "user", t.user.ID, "error", err)
 	return errors.New("something went wrong; the details are in the server log")

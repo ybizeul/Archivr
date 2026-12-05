@@ -145,11 +145,11 @@ func NewRouter(d Deps) http.Handler {
 	mux.HandleFunc("POST /api/v1/tokens", s.authed(false, s.createToken))
 	mux.HandleFunc("DELETE /api/v1/tokens/{id}", s.authed(false, s.deleteToken))
 
-	// MCP server, read-only. Only a personal access token opens it, never the session cookie.
+	// MCP server: reads the archive and edits document metadata. Only a personal access token opens it, never the session cookie.
 	// It is registered before the /api/ catch-all below.
 	if d.Archive != nil {
 		mux.Handle("/api/v1/mcp", s.mcpAuth(mcpserver.Handler(mcpserver.Deps{
-			Store: d.Store, Layout: d.Archive.Layout, Log: d.Log,
+			Store: d.Store, Archive: d.Archive, Layout: d.Archive.Layout, Log: d.Log,
 		})))
 	}
 

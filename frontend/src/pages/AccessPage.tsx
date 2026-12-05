@@ -93,7 +93,8 @@ export function AccessPage() {
         <Title order={2}>API access</Title>
         <Text c="dimmed" size="sm">
           Let an MCP client such as Cursor or Claude browse and search the archive in your name. It can read what
-          you can read, private folders included, and it cannot change anything.
+          you can read, private folders included, and edit a document's title, date, type, correspondent, tags,
+          folder and expiry. It cannot upload, replace or delete anything.
         </Text>
       </div>
 

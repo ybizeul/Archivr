@@ -88,7 +88,7 @@ The web app shows a link at `/share/{token}`.
 
 ## Personal access tokens
 
-A personal access token lets a tool, such as an MCP client, read the archive as one user. Tokens are made and revoked with a real sign-in (cookie or login token). A token cannot manage tokens, and it is accepted only by `/api/v1/mcp`: every other route answers `401` to it.
+A personal access token lets a tool, such as an MCP client, read the archive and edit document metadata as one user. Tokens are made and revoked with a real sign-in (cookie or login token). A token cannot manage tokens, and it is accepted only by `/api/v1/mcp`: every other route answers `401` to it.
 
 A token is `arc_` followed by 43 characters. Only its SHA-256 is stored, so it is shown once, in the response that creates it. It stops working when it is revoked, when it expires, or when its owner is deleted. Each user can hold 50 live tokens.
 
@@ -102,7 +102,7 @@ The web app manages them at `/access`, under **API access** in the account menu.
 
 ## MCP server
 
-`/api/v1/mcp` is a read-only [Model Context Protocol](https://modelcontextprotocol.io) server over Streamable HTTP. A client can browse folders, list and search documents, and read a document with its metadata and text. Nothing can be created, changed or deleted.
+`/api/v1/mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server over Streamable HTTP. A client can browse folders, list and search documents, read a document with its metadata and text, and change a document's metadata. Nothing can be uploaded, replaced or deleted, and a document's file and text are never changed.
 
 Send `Authorization: Bearer arc_…` with every request. The session cookie does not work here. Without a valid token the answer is `401` with `WWW-Authenticate: Bearer`. The server keeps no session between requests (stateless: `POST` only, JSON replies, `GET` and `DELETE` return `405`), and each request is checked against its token, so a revoked token stops at once.
 
@@ -123,7 +123,7 @@ Example client configuration (Cursor, `.cursor/mcp.json`):
 
 Clients that only speak stdio can bridge with `npx mcp-remote https://archive.example.org/api/v1/mcp --header "Authorization: Bearer arc_…"`.
 
-Tools. All are marked read-only. Results are returned as structured content.
+Tools. The first six are marked read-only; the last three change metadata. Results are returned as structured content.
 
 | Tool | Input | Result |
 | --- | --- | --- |
@@ -133,6 +133,11 @@ Tools. All are marked read-only. Results are returned as structured content.
 | `get_document` | `id`, `offset`, `max_chars` (default 20000, at most 100000) | The document's metadata, and `text` (the OCR or text-layer text, empty until OCR is done), `text_length`, `text_offset`, `truncated` and `next_offset`. Offsets count characters. Page through a long text by passing `next_offset` as `offset` while `truncated` is true. |
 | `get_document_file` | `id` | The original file: an image for image types, an embedded resource (base64) for PDFs. Files over 10 MB are refused. |
 | `list_catalog` | `query` (optional, narrows correspondents and tags) | `{ "types", "correspondents", "tags" }` with ids, names and document counts, to find values for filters. |
+| `update_document` | `id` (required), and any of `title`, `document_date`, `type`, `correspondent`, `tags`, `folder_id`, `valid_until` | The document as it is afterwards. Fields that are left out stay as they are. An empty string clears `document_date`, `type`, `correspondent` and `valid_until`; `tags` replaces the whole list and `[]` removes every tag. `type` is a name and creates the type when new. Same rules as `PATCH /documents/{id}`: a new title renames the file, a new `folder_id` moves it. Passing no field is an error. |
+| `add_document_tags` | `id`, `tags` (1 to 50 names) | The document as it is afterwards. Adds the tags and keeps the others; creates tags that are new. |
+| `remove_document_tags` | `id`, `tags` (1 to 50 names) | The document as it is afterwards. Removes the tags, matched without regard to case; the tags stay in the archive. |
+
+The change tools act as the token's owner: a hidden document, or a hidden folder as a destination, is reported as not found.
 
 Resources: the template `archivr://documents/{id}` reads one document as two parts, its metadata as JSON and its text as plain text. An unknown or hidden document is a resource-not-found error.
 
