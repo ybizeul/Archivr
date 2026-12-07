@@ -160,6 +160,8 @@ func NewRouter(d Deps) http.Handler {
 	mux.HandleFunc("PUT /api/v1/admin/settings/imap", s.authed(true, s.putIMAPSettings))
 	mux.HandleFunc("POST /api/v1/admin/settings/imap/test", s.authed(true, s.testIMAP))
 	mux.HandleFunc("GET /api/v1/admin/settings/imap/mailboxes", s.authed(true, s.listMailboxes))
+	mux.HandleFunc("GET /api/v1/admin/settings/watch-folders", s.authed(true, s.getWatchFolders))
+	mux.HandleFunc("PUT /api/v1/admin/settings/watch-folders", s.authed(true, s.putWatchFolders))
 	mux.HandleFunc("GET /api/v1/admin/settings/ocr", s.authed(true, s.getOCRSettings))
 	mux.HandleFunc("PUT /api/v1/admin/settings/ocr", s.authed(true, s.putOCRSettings))
 	mux.HandleFunc("POST /api/v1/admin/ocr/run-missing", s.authed(true, s.runMissingOCR))

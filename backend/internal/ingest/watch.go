@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/archivr/backend/internal/store"
 )
 
 const (
@@ -40,6 +42,9 @@ var errIncomplete = errors.New("incomplete file")
 type Watcher struct {
 	Importer *Importer
 	Dir      string
+	// FolderID is the Archivr folder files are put into. Zero means INBOX. If that folder is
+	// gone, files go to INBOX instead, so nothing waits in the watch folder.
+	FolderID int64
 	Interval time.Duration
 	Settle   time.Duration // zero means the default
 	Log      *slog.Logger
@@ -159,11 +164,16 @@ func (w *Watcher) handle(ctx context.Context, name string, mod time.Time) (bool,
 		return false, fmt.Errorf("%w: %s", errIncomplete, reason)
 	}
 	date := mod.Local().Format("2006-01-02")
+	folderID, err := w.destination(ctx)
+	if err != nil {
+		return false, err
+	}
 	res, err := w.Importer.Import(ctx, Candidate{
 		Source:       "watch",
 		SourceRef:    fmt.Sprintf("%s|%d", name, len(data)),
 		Filename:     name,
 		DocumentDate: &date,
+		FolderID:     folderID,
 		Data:         data,
 	})
 	if err != nil {
@@ -198,4 +208,27 @@ func moveAside(from, to string) error {
 		target = fmt.Sprintf("%s (%d)%s", stem, i, ext)
 	}
 	return os.Rename(from, target)
+}
+
+// destination returns the folder to file into: the configured one while it can be used,
+// otherwise INBOX (0).
+func (w *Watcher) destination(ctx context.Context) (int64, error) {
+	if w.FolderID <= 0 || w.Importer == nil || w.Importer.Store == nil {
+		return 0, nil
+	}
+	f, err := w.Importer.Store.FolderByID(ctx, w.FolderID)
+	if errors.Is(err, store.ErrNotFound) {
+		w.logger().Warn("watch destination folder is gone, filing into INBOX", "dir", w.Dir, "folder", w.FolderID)
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	// Trash and private folders are not valid destinations. Documents filed there by a
+	// watcher would vanish or belong to nobody.
+	if (f.IsSystem && strings.EqualFold(f.Path, "trash")) || f.Private || f.PrivateInherited {
+		w.logger().Warn("watch destination folder cannot be used, filing into INBOX", "dir", w.Dir, "folder", w.FolderID)
+		return 0, nil
+	}
+	return w.FolderID, nil
 }

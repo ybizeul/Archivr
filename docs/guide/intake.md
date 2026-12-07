@@ -34,6 +34,14 @@ Point your scanner, or a sync tool, at the watch folder. By default it is `inges
 - A file is imported only when its size and modification time are unchanged across scans and it is at least two seconds old, so a file that is still being copied is never read.
 - Imported files move to `.imported/` inside the watch folder, and rejected ones to `.rejected/`. A name clash gets " (n)" added.
 
+### Extra watch folders
+
+The main watch folder is required and always files into the Inbox. In **Admin → Watch folders** an admin can add more folders on the server, for example one per scanner or sync tool, and choose the Archivr folder each one files into. Documents that arrive there skip the Inbox, like automatic filing.
+
+- Paths must be absolute and already exist on the server, and be writable, because each folder gets its own `.imported/` and `.rejected/`. They cannot be the main watch folder, or overlap the archive's own storage (`documents/`, `trash/`, `cache/`).
+- The destination cannot be Trash or a private folder. If it is deleted later, files go to the Inbox instead.
+- Changes apply within a few seconds, with no restart. Removing a folder only stops watching it. Its files and subfolders stay where they are.
+
 ## Email
 
 Configure mail intake in **Admin** after the first start: host, port, TLS mode, user, password, mailbox and poll interval. Use **Test connection** to check the settings, and the mailbox list to pick the folder to watch.

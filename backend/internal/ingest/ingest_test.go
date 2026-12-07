@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -312,5 +313,113 @@ func TestIMAPSettingsDefaultsAndValidation(t *testing.T) {
 	}
 	if err := (IMAPSettings{Enabled: false}).Validate(); err != nil {
 		t.Fatalf("disabled settings rejected: %v", err)
+	}
+}
+
+func TestWatchFolderFilesIntoItsDestination(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	dest, err := f.importer.Archive.CreateFolder(ctx, nil, "Bills")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	p := filepath.Join(dir, "gas.pdf")
+	if err := os.WriteFile(p, pdf("gas"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	past := time.Now().Add(-time.Minute)
+	if err := os.Chtimes(p, past, past); err != nil {
+		t.Fatal(err)
+	}
+
+	w := &Watcher{Importer: f.importer, Dir: dir, FolderID: dest.ID}
+	for i := 0; i < 2; i++ {
+		if err := w.Scan(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	docs, total, err := f.st.ListDocuments(ctx, store.DocFilter{FolderID: dest.ID, Limit: 10})
+	if err != nil || total != 1 || len(docs) != 1 {
+		t.Fatalf("destination holds %d documents (err %v), want 1", total, err)
+	}
+	if n := inboxCount(t, f.st); n != 0 {
+		t.Fatalf("inbox = %d, want 0", n)
+	}
+
+	// A destination that is gone falls back to INBOX.
+	p2 := filepath.Join(dir, "water.pdf")
+	if err := os.WriteFile(p2, pdf("water"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chtimes(p2, past, past); err != nil {
+		t.Fatal(err)
+	}
+	w.FolderID = 9999
+	for i := 0; i < 2; i++ {
+		if err := w.Scan(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := inboxCount(t, f.st); n != 1 {
+		t.Fatalf("inbox = %d after destination vanished, want 1", n)
+	}
+}
+
+func TestWatchManagerFollowsSettings(t *testing.T) {
+	f := newFixture(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	m := &WatchManager{Importer: f.importer, Store: f.st, MainDir: t.TempDir()}
+	var wg sync.WaitGroup
+	defer wg.Wait()
+	defer cancel()
+
+	a, b := t.TempDir(), t.TempDir()
+	save := func(folders ...WatchFolder) {
+		t.Helper()
+		if err := SaveWatchFolders(ctx, f.st, WatchFolders{Folders: folders}); err != nil {
+			t.Fatal(err)
+		}
+		m.Sync(ctx, &wg)
+	}
+	running := func() int {
+		m.mu.Lock()
+		defer m.mu.Unlock()
+		return len(m.running)
+	}
+	save(WatchFolder{Path: a, FolderID: 1}, WatchFolder{Path: b, FolderID: 1})
+	if n := running(); n != 2 {
+		t.Fatalf("running = %d, want 2", n)
+	}
+	save(WatchFolder{Path: a, FolderID: 1})
+	if n := running(); n != 1 {
+		t.Fatalf("running after removal = %d, want 1", n)
+	}
+	save(WatchFolder{Path: a, FolderID: 5}) // a new destination restarts the watcher
+	if n := running(); n != 1 {
+		t.Fatalf("running after change = %d, want 1", n)
+	}
+	save()
+	if n := running(); n != 0 {
+		t.Fatalf("running after clear = %d, want 0", n)
+	}
+}
+
+func TestWatchFoldersValidate(t *testing.T) {
+	ok := WatchFolders{Folders: []WatchFolder{{Path: "/scans/a", FolderID: 1}}}
+	if err := ok.Validate("/data/ingest", "/data/documents"); err != nil {
+		t.Fatalf("valid list rejected: %v", err)
+	}
+	for name, folders := range map[string][]WatchFolder{
+		"relative":  {{Path: "scans"}},
+		"main":      {{Path: "/data/ingest"}},
+		"inside":    {{Path: "/data/documents/Home"}},
+		"above":     {{Path: "/data"}},
+		"duplicate": {{Path: "/scans/a"}, {Path: "/scans/a/"}},
+	} {
+		if err := (WatchFolders{Folders: folders}).Normalize().Validate("/data/ingest", "/data/documents"); err == nil {
+			t.Errorf("%s accepted", name)
+		}
 	}
 }

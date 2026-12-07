@@ -7,13 +7,15 @@ import { OCRSettingsPanel } from './admin/OCR'
 import { PaperlessPanel } from './admin/Paperless'
 import { SignInSettings } from './admin/SignIn'
 import { UsersSettings } from './admin/Users'
+import { WatchFoldersSettings } from './admin/WatchFolders'
 
-const TABS = ['signin', 'mail', 'ocr', 'catalog', 'paperless', 'users'] as const
+const TABS = ['signin', 'mail', 'folders', 'ocr', 'catalog', 'paperless', 'users'] as const
 type TabKey = (typeof TABS)[number]
 
 const TAB_LABELS: { value: TabKey; label: string }[] = [
   { value: 'signin', label: 'Sign-in' },
   { value: 'mail', label: 'Mail' },
+  { value: 'folders', label: 'Watch folders' },
   { value: 'ocr', label: 'Text recognition' },
   { value: 'catalog', label: 'Types and tags' },
   { value: 'paperless', label: 'Paperless' },
@@ -36,7 +38,7 @@ export function AdminPage() {
       <div>
         <Title order={2}>Admin</Title>
         <Text c="dimmed" size="sm">
-          Sign-in, mail intake, text recognition, document types, Paperless import and accounts.
+          Sign-in, mail and folder intake, text recognition, document types, Paperless import and accounts.
         </Text>
       </div>
       <Select
@@ -51,6 +53,7 @@ export function AdminPage() {
         <Tabs.List mb="lg" visibleFrom="sm">
           <Tabs.Tab value="signin">Sign-in</Tabs.Tab>
           <Tabs.Tab value="mail">Mail</Tabs.Tab>
+          <Tabs.Tab value="folders">Watch folders</Tabs.Tab>
           <Tabs.Tab value="ocr">Text recognition</Tabs.Tab>
           <Tabs.Tab value="catalog">Types and tags</Tabs.Tab>
           <Tabs.Tab value="paperless">Paperless</Tabs.Tab>
@@ -62,6 +65,9 @@ export function AdminPage() {
         </Tabs.Panel>
         <Tabs.Panel value="mail">
           <MailSettings />
+        </Tabs.Panel>
+        <Tabs.Panel value="folders">
+          <WatchFoldersSettings />
         </Tabs.Panel>
         <Tabs.Panel value="ocr">
           <OCRSettingsPanel />

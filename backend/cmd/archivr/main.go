@@ -102,7 +102,7 @@ func run(log *slog.Logger) error {
 	ocrPool := ocr.NewPool(st, layout, engine, ocrWorkers, log)
 	arch := &archive.Service{Store: st, Layout: layout, OCR: ocrPool, Log: log}
 	importer := &ingest.Importer{Archive: arch, Store: st}
-	watcher := &ingest.Watcher{Importer: importer, Dir: cfg.WatchDir, Interval: 5 * time.Second, Log: log}
+	watcher := &ingest.WatchManager{Importer: importer, Store: st, MainDir: cfg.WatchDir, Interval: 5 * time.Second, Log: log}
 	mail := &ingest.IMAPPoller{Importer: importer, Store: st, Log: log}
 	paperlessImport := &paperless.Runner{Importer: importer, Archive: arch, Store: st, Log: log, Ctx: ctx}
 

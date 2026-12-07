@@ -185,6 +185,21 @@ export interface IMAPSettings {
   poll_interval_seconds: number
 }
 
+export interface WatchFolder {
+  /** Absolute path on the server. */
+  path: string
+  /** The Archivr folder files are put into. 1 is the Inbox. */
+  folder_id: number
+  /** Why the server cannot watch this folder right now. Empty when it can. */
+  problem: string
+}
+
+export interface WatchFolders {
+  /** The folder set with WATCH_DIR. It always files into the Inbox and cannot be removed. */
+  main_path: string
+  folders: WatchFolder[]
+}
+
 export interface PaperlessSettings {
   url: string
   token: string

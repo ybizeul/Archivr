@@ -14,6 +14,7 @@ import type {
   DocumentPatch,
   Folder,
   IMAPSettings,
+  WatchFolders,
   InboxCount,
   OCRSettings,
   Page,
@@ -64,6 +65,7 @@ export const keys = {
   tags: (q = '') => ['tags', q] as const,
   adminAuth: ['admin', 'auth'] as const,
   adminIMAP: ['admin', 'imap'] as const,
+  adminWatchFolders: ['admin', 'watch-folders'] as const,
   adminOCR: ['admin', 'ocr'] as const,
   adminPaperless: ['admin', 'paperless'] as const,
   adminPaperlessImport: ['admin', 'paperless', 'import'] as const,
@@ -412,6 +414,13 @@ export function useAuthSettings() {
 
 export function useIMAPSettings() {
   return useQuery({ queryKey: keys.adminIMAP, queryFn: () => api.get<IMAPSettings>('/admin/settings/imap') })
+}
+
+export function useWatchFolders() {
+  return useQuery({
+    queryKey: keys.adminWatchFolders,
+    queryFn: () => api.get<WatchFolders>('/admin/settings/watch-folders'),
+  })
 }
 
 export function usePaperlessSettings() {
