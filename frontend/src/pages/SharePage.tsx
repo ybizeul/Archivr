@@ -1,5 +1,5 @@
 import { useParams } from 'react-router-dom'
-import { Box, Button, Center, Group, Loader, Stack, Text, Title } from '@mantine/core'
+import { ActionIcon, Box, Center, Group, Loader, Stack, Text, Title, Tooltip } from '@mantine/core'
 import { IconDownload } from '@tabler/icons-react'
 import { useSharedDocument } from '../api/queries'
 import { ApiError } from '../api/client'
@@ -55,13 +55,17 @@ export function SharePage() {
               .join(' · ')}
           </Text>
         </Stack>
-        <Button
-          component="a"
-          href={`${base}?download=1`}
-          leftSection={<IconDownload size={16} stroke={1.8} />}
-        >
-          Download
-        </Button>
+        <Tooltip label="Download">
+          <ActionIcon
+            component="a"
+            href={`${base}?download=1`}
+            size="lg"
+            aria-label="Download"
+            style={{ flexShrink: 0 }}
+          >
+            <IconDownload size={18} stroke={1.8} />
+          </ActionIcon>
+        </Tooltip>
       </Group>
 
       <Box className="ax-sheet ax-share-sheet">

@@ -10,7 +10,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # 2. Server: one static binary with the web app inside.
-FROM golang:1.26-alpine AS api
+FROM golang:1.27-alpine AS api
 WORKDIR /src/backend
 COPY backend/go.mod backend/go.sum ./
 RUN go mod download

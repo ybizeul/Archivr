@@ -28,7 +28,7 @@ This page is for people who build, change or test Archivr. If you only want to r
 
 ## Running in development
 
-Requirements: Go 1.26, Node 24 or later, `tesseract` with `eng` and `fra` data, and `poppler` (`pdftoppm`, `pdftotext`). On macOS:
+Requirements: Go 1.27, Node 24 or later, `tesseract` with `eng` and `fra` data, and `poppler` (`pdftoppm`, `pdftotext`). On macOS:
 
 ```sh
 brew install tesseract tesseract-lang poppler
