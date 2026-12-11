@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ActionIcon, Autocomplete, Box, Button, Checkbox, Chip, Group, Loader, Modal, ScrollArea, Select, Stack, Text, TextInput, Title, Tooltip, UnstyledButton } from '@mantine/core'
+import { ActionIcon, Autocomplete, Box, Button, Checkbox, Chip, Group, Input, Loader, Modal, ScrollArea, Select, Stack, Text, TextInput, Title, Tooltip, UnstyledButton } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import { IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp } from '@tabler/icons-react'
@@ -896,6 +896,16 @@ function FilingCard({
         disabled={disabled}
         size="sm"
         maxLength={200}
+        rightSection={
+          title && !disabled ? (
+            <Input.ClearButton
+              tabIndex={-1}
+              aria-label="Clear title"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setTitle('')}
+            />
+          ) : null
+        }
       />
       {titles.length > 0 && (
         <Group gap={4} className="ax-chips" aria-label="Title suggestions">
@@ -938,6 +948,16 @@ function FilingCard({
         size="sm"
         maxLength={80}
         placeholder="Pick one, or type a new type"
+        rightSection={
+          typeName && !disabled ? (
+            <Input.ClearButton
+              tabIndex={-1}
+              aria-label="Clear type"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setTypeName('')}
+            />
+          ) : null
+        }
       />
 
       <Autocomplete
@@ -949,6 +969,16 @@ function FilingCard({
         size="sm"
         maxLength={200}
         placeholder="Pick one, or type a new name"
+        rightSection={
+          correspondent && !disabled ? (
+            <Input.ClearButton
+              tabIndex={-1}
+              aria-label="Clear correspondent"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setCorrespondent('')}
+            />
+          ) : null
+        }
       />
 
       <TagsField

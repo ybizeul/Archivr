@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Alert, Anchor, Autocomplete, Badge, Box, Button, CopyButton, Group, Loader, ScrollArea, Select, Stack, Text, TextInput, Title, ActionIcon, Tooltip } from '@mantine/core'
+import { Alert, Anchor, Autocomplete, Badge, Box, Button, CopyButton, Group, Input, Loader, ScrollArea, Select, Stack, Text, TextInput, Title, ActionIcon, Tooltip } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import { IconArrowLeft, IconChevronLeft, IconChevronRight, IconCopy, IconCheck, IconShare, IconBookmark, IconBookmarkFilled } from '@tabler/icons-react'
@@ -282,6 +282,16 @@ function DocumentView({ doc, libraryLocation }: { doc: DocumentDetail; libraryLo
                 onChange={(e) => setTitle(e.currentTarget.value)}
                 error={titleError}
                 maxLength={200}
+                rightSection={
+                  title ? (
+                    <Input.ClearButton
+                      tabIndex={-1}
+                      aria-label="Clear title"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => setTitle('')}
+                    />
+                  ) : null
+                }
               />
               <DateField label="Date" value={date} onValueChange={setDate} />
               <DateField
@@ -301,6 +311,16 @@ function DocumentView({ doc, libraryLocation }: { doc: DocumentDetail; libraryLo
                 onChange={setTypeName}
                 maxLength={80}
                 placeholder="Pick one, or type a new type"
+                rightSection={
+                  typeName ? (
+                    <Input.ClearButton
+                      tabIndex={-1}
+                      aria-label="Clear type"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => setTypeName('')}
+                    />
+                  ) : null
+                }
               />
               <Autocomplete
                 label="Correspondent"
@@ -309,6 +329,16 @@ function DocumentView({ doc, libraryLocation }: { doc: DocumentDetail; libraryLo
                 onChange={setCorrespondent}
                 maxLength={200}
                 placeholder="Pick one, or type a new name"
+                rightSection={
+                  correspondent ? (
+                    <Input.ClearButton
+                      tabIndex={-1}
+                      aria-label="Clear correspondent"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => setCorrespondent('')}
+                    />
+                  ) : null
+                }
               />
               <TagsField
                 label="Tags"

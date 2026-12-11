@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { ActionIcon, TextInput, type TextInputProps } from '@mantine/core'
+import { ActionIcon, Input, TextInput, type TextInputProps } from '@mantine/core'
 import { IconCalendar } from '@tabler/icons-react'
 import { datePattern, formatDateInput, parseDateInput } from '../lib/format'
 
@@ -23,6 +23,7 @@ export function DateField({ value, onValueChange, disabled, error, onBlur, ...re
 
   const text = draft ?? formatDateInput(value, pattern)
   const invalid = draft !== null && draft.trim() !== '' && parseDateInput(draft, pattern) === null
+  const showClear = !disabled && !rest.readOnly && text.length > 0
 
   const openPicker = () => {
     const el = picker.current
@@ -63,44 +64,59 @@ export function DateField({ value, onValueChange, disabled, error, onBlur, ...re
         setDraft(null)
         onBlur?.(e)
       }}
+      rightSectionWidth={showClear ? 54 : undefined}
       rightSection={
-        // The real date input sits invisibly on top of the icon, so a tap lands on it directly.
-        // Mobile Safari and Chrome only open the picker from a genuine tap on a visible,
-        // sized date input, not from showPicker() on a hidden zero-size one.
-        <span style={{ position: 'relative', display: 'inline-flex', width: 22, height: 22 }}>
-          <ActionIcon
-            component="span"
-            variant="subtle"
-            color="gray"
-            size="sm"
-            disabled={disabled}
-            style={{ pointerEvents: 'none' }}
-          >
-            <IconCalendar size={16} />
-          </ActionIcon>
-          <input
-            ref={picker}
-            type="date"
-            aria-label="Choose a date"
-            value={value}
-            disabled={disabled}
-            onClick={openPicker}
-            onChange={(e) => {
-              setDraft(null)
-              onValueChange(e.currentTarget.value)
-            }}
-            style={{
-              position: 'absolute',
-              inset: 0,
-              width: '100%',
-              height: '100%',
-              opacity: 0,
-              cursor: 'pointer',
-              border: 0,
-              padding: 0,
-              fontSize: 16,
-            }}
-          />
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+          {showClear && (
+            <Input.ClearButton
+              size="sm"
+              tabIndex={-1}
+              aria-label="Clear date"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setDraft(null)
+                onValueChange('')
+              }}
+            />
+          )}
+          {/* The real date input sits invisibly on top of the icon, so a tap lands on it directly.
+              Mobile Safari and Chrome only open the picker from a genuine tap on a visible,
+              sized date input, not from showPicker() on a hidden zero-size one. */}
+          <span style={{ position: 'relative', display: 'inline-flex', width: 22, height: 22 }}>
+            <ActionIcon
+              component="span"
+              variant="subtle"
+              color="gray"
+              size="sm"
+              disabled={disabled}
+              style={{ pointerEvents: 'none' }}
+            >
+              <IconCalendar size={16} />
+            </ActionIcon>
+            <input
+              ref={picker}
+              type="date"
+              aria-label="Choose a date"
+              value={value}
+              disabled={disabled}
+              onClick={openPicker}
+              onChange={(e) => {
+                setDraft(null)
+                onValueChange(e.currentTarget.value)
+              }}
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                opacity: 0,
+                cursor: 'pointer',
+                border: 0,
+                padding: 0,
+                fontSize: 16,
+              }}
+            />
+          </span>
         </span>
       }
       rightSectionPointerEvents="all"
