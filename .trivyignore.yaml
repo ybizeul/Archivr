@@ -1,0 +1,12 @@
+# Temporary vulnerability exceptions for third-party binaries shipped in the
+# container image where no upstream patched release is available yet.
+# Every entry MUST be scoped by path and carry an expiration date.
+vulnerabilities:
+  - id: CVE-2026-116587
+    paths:
+      - usr/local/bin/litestream
+    expired_at: 2027-03-15
+    statement: >-
+      Transitive github.com/go-jose/go-jose/v4 v4.1.4 in upstream litestream
+      v0.5.20 (latest release); archivr itself uses v4.1.9. Remove once a newer
+      litestream release updates go-jose >= 4.1.6.

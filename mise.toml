@@ -25,3 +25,22 @@ depends = ["front", "back"]
 description = "Build frontend into the Go embed directory"
 dir = "frontend"
 run = "npm run build && find ../backend/cmd/archivr/dist -mindepth 1 ! -name .gitkeep -delete && cp -R dist/. ../backend/cmd/archivr/dist/"
+
+[tasks.security-backend]
+description = "Scan Go toolchain and backend dependencies with govulncheck"
+dir = "backend"
+run = "go run golang.org/x/vuln/cmd/govulncheck@latest ./..."
+
+[tasks.security-frontend]
+description = "Audit frontend npm dependencies"
+dir = "frontend"
+run = "npm audit --audit-level=moderate"
+
+[tasks.security-docs]
+description = "Audit docs npm dependencies"
+dir = "docs"
+run = "npm audit --audit-level=moderate"
+
+[tasks.security]
+description = "Run all toolchain and dependency security scans"
+depends = ["security-backend", "security-frontend", "security-docs"]

@@ -52,6 +52,7 @@ Useful tasks (see `mise.toml`):
 | `mise run front` | Vite dev server only. |
 | `mise run test` | Backend tests, all packages. |
 | `mise run build-frontend` | Builds the web app and copies it into the Go embed directory. |
+| `mise run security` | Runs `govulncheck` on the backend and `npm audit` on `frontend/` and `docs/`. |
 
 `mise run build-frontend` keeps `backend/cmd/archivr/dist/.gitkeep`, so a fresh checkout still builds. Run it before `go build` when you want a binary that serves the current web app.
 
@@ -61,7 +62,10 @@ Useful tasks (see `mise.toml`):
 mise run test                      # backend, all packages
 cd backend && go test -race ./...  # with the race detector
 cd frontend && npm run lint && npm run build
+mise run security                  # Go toolchain/deps + npm audit
 ```
+
+`.github/workflows/security.yml` runs these checks plus a Trivy container image scan on pushes to `main`, pull requests, and a weekly schedule. `.github/dependabot.yml` opens weekly update PRs for Go modules, npm packages, container base images, and GitHub Actions.
 
 ## Building the image
 

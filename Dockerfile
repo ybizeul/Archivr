@@ -21,16 +21,16 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/archivr ./cmd/arch
 # 3. Runtime: the server plus the OCR tools it calls. Tesseract reads the western
 # languages below (English and French are on by default, the rest are ticked in
 # Admin -> Text recognition), and the OSD data lets it detect sideways pages.
-FROM alpine:3.21
+FROM alpine:3.25
 ARG TARGETARCH
 
 # Litestream replicates the database when LITESTREAM_REPLICA_URL is set. It is always
 # present, but unused unless that variable is set. Pinned by version and checksum.
-ARG LITESTREAM_VERSION=0.5.18
+ARG LITESTREAM_VERSION=0.5.20
 RUN set -eux; \
     case "$TARGETARCH" in \
-      amd64) ls_arch=x86_64; ls_sha=d3687b9fd0f2e9426bbd3da828429ff3f1dfc5c9b74d54fdf028e4ee510e7dea ;; \
-      arm64) ls_arch=arm64;  ls_sha=922a09e6a7ac67f2095571894dc6382e94e1dd4cdd9674883ddf1a8e74ab982d ;; \
+      amd64) ls_arch=x86_64; ls_sha=4e1688865b0b3e064de9ca3c6b4145389c4835b05c416e584f034b9c3bf424f6 ;; \
+      arm64) ls_arch=arm64;  ls_sha=3d6161620c67fbaa040e17a3cc829216199ecb6b0e0773d77ea93b0c75230328 ;; \
       *) echo "unsupported architecture: $TARGETARCH" >&2; exit 1 ;; \
     esac; \
     wget -qO /tmp/litestream.tar.gz "https://github.com/benbjohnson/litestream/releases/download/v${LITESTREAM_VERSION}/litestream-${LITESTREAM_VERSION}-linux-${ls_arch}.tar.gz"; \

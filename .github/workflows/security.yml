@@ -1,0 +1,124 @@
+name: Security
+
+# Scans the Go toolchain, Go/npm dependencies, and the runtime container image
+# for known vulnerabilities:
+#   - push to main      -> scan and upload SARIF to the Security tab
+#   - pull request      -> scan and fail on fixable vulnerabilities
+#   - weekly schedule   -> catch newly disclosed CVEs without code changes
+#   - workflow_dispatch -> run on demand
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go-vulncheck:
+    name: Go toolchain & dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Verify Go toolchain alignment
+        run: |
+          mod_mm=$(awk '/^go / { split($2, v, "."); print v[1] "." v[2]; exit }' backend/go.mod)
+          docker_mm=$(sed -n 's/^FROM golang:\([0-9]*\.[0-9]*\)-alpine.*/\1/p' Dockerfile)
+          mise_mm=$(sed -n 's/^go = "\([0-9]*\.[0-9]*\)"/\1/p' mise.toml)
+          echo "Go major.minor -> go.mod=${mod_mm}, Dockerfile=${docker_mm}, mise.toml=${mise_mm}"
+          if [ "${mod_mm}" != "${docker_mm}" ] || [ "${mod_mm}" != "${mise_mm}" ]; then
+            echo "::error::Go toolchain version mismatch across backend/go.mod (${mod_mm}), Dockerfile (${docker_mm}), and mise.toml (${mise_mm})"
+            exit 1
+          fi
+
+      - name: Run govulncheck
+        working-directory: backend
+        run: |
+          go version
+          go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+  npm-audit:
+    name: npm dependencies
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: frontend
+            dir: frontend
+          - name: docs
+            dir: docs
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Audit ${{ matrix.name }} dependencies
+        working-directory: ${{ matrix.dir }}
+        run: npm audit --audit-level=moderate
+
+  container-scan:
+    name: Container image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image for scanning
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          push: false
+          tags: archivr:scan
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Scan image (SARIF)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: archivr:scan
+          format: sarif
+          output: trivy-results.sarif
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          trivyignores: .trivyignore.yaml
+          exit-code: "0"
+
+      - name: Upload Trivy scan results
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-results.sarif
+          category: trivy-container
+
+      - name: Fail on fixable HIGH/CRITICAL vulnerabilities
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: archivr:scan
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          trivyignores: .trivyignore.yaml
+          exit-code: "1"
