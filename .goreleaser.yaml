@@ -1,0 +1,53 @@
+version: 2
+
+project_name: archivr
+
+builds:
+  - skip: true
+
+changelog:
+  sort: asc
+  use: github
+  groups:
+    - title: Features
+      regexp: '^.*?feat(\([[:word:]]+\))??!?:.+$'
+      order: 0
+    - title: Bug Fixes
+      regexp: '^.*?fix(\([[:word:]]+\))??!?:.+$'
+      order: 1
+    - title: Performance
+      regexp: '^.*?perf(\([[:word:]]+\))??!?:.+$'
+      order: 2
+    - title: Documentation
+      regexp: '^.*?docs(\([[:word:]]+\))??!?:.+$'
+      order: 3
+    - title: Refactoring
+      regexp: '^.*?refactor(\([[:word:]]+\))??!?:.+$'
+      order: 4
+    - title: Others
+      order: 999
+  filters:
+    exclude:
+      - '^chore:'
+      - '^chore\('
+      - '^ci:'
+      - '^ci\('
+      - '^test:'
+      - '^test\('
+      - '^style:'
+      - '^style\('
+      - '^build:'
+      - '^build\('
+      - '^Merge pull request'
+      - '^Merge branch'
+
+release:
+  github:
+    owner: ybizeul
+    name: Archivr
+  footer: |
+    ## Container image
+
+    ```sh
+    docker pull ghcr.io/ybizeul/archivr:{{ .Tag }}
+    ```
