@@ -28,6 +28,12 @@ updates:
         update-types:
           - minor
           - patch
+    # typescript-eslint does not yet support TypeScript 7 (its peer range stops
+    # below 6.1), so major TypeScript upgrades cannot install. Remove this rule
+    # once typescript-eslint declares TypeScript 7 support.
+    ignore:
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: /docs
