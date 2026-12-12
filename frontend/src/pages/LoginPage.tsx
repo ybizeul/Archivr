@@ -21,7 +21,7 @@ const OIDC_ERRORS: Record<string, string> = {
 }
 
 export function LoginPage() {
-  const { user, login } = useAuth()
+  const { user, isLoading, login } = useAuth()
   const location = useLocation()
   const from = (location.state as { from?: string } | null)?.from ?? '/library'
 
@@ -42,7 +42,7 @@ export function LoginPage() {
   // back with an error, stay here and show it. Redirecting again would loop.
   // After a sign-out the provider sends the browser back with signed_out, so SSO is not started again.
   const signedOut = new URLSearchParams(location.search).has('signed_out')
-  const autoSSO = !user && oidc.data?.enabled === true && localDisabled && !oidcCode && !signedOut
+  const autoSSO = !isLoading && !user && oidc.data?.enabled === true && localDisabled && !oidcCode && !signedOut
 
   useEffect(() => {
     if (autoSSO) window.location.assign(`/api/v1/auth/oidc/start?redirect=${encodeURIComponent(from)}`)
@@ -50,11 +50,13 @@ export function LoginPage() {
 
   if (user) return <Navigate to={from} replace />
 
-  if (autoSSO) {
+  // Wait for auth and OIDC status before rendering the login form so the password
+  // fields never flash before an automatic SSO redirect.
+  if (isLoading || oidc.isPending || autoSSO) {
     return (
       <Center mih="100vh" p="md">
         <LoginBrand />
-        <Loader aria-label="Redirecting to your sign-in provider" />
+        <Loader aria-label={autoSSO ? 'Redirecting to your sign-in provider' : 'Loading sign-in options'} />
       </Center>
     )
   }
