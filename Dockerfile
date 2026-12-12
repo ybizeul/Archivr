@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # 1. Web app: the React build that the Go binary embeds.
-FROM node:24-alpine AS web
+FROM node:25-alpine AS web
 WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 COPY frontend/scripts ./scripts
