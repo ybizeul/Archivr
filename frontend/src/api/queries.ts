@@ -6,6 +6,7 @@ import { api } from './client'
 import type {
   ApiToken,
   AuthSettings,
+  AutoFilingSettings,
   Correspondent,
   CreatedApiToken,
   DocType,
@@ -66,6 +67,7 @@ export const keys = {
   adminAuth: ['admin', 'auth'] as const,
   adminIMAP: ['admin', 'imap'] as const,
   adminWatchFolders: ['admin', 'watch-folders'] as const,
+  adminAutoFiling: ['admin', 'auto-filing'] as const,
   adminOCR: ['admin', 'ocr'] as const,
   adminPaperless: ['admin', 'paperless'] as const,
   adminPaperlessImport: ['admin', 'paperless', 'import'] as const,
@@ -420,6 +422,13 @@ export function useWatchFolders() {
   return useQuery({
     queryKey: keys.adminWatchFolders,
     queryFn: () => api.get<WatchFolders>('/admin/settings/watch-folders'),
+  })
+}
+
+export function useAutoFiling() {
+  return useQuery({
+    queryKey: keys.adminAutoFiling,
+    queryFn: () => api.get<AutoFilingSettings>('/admin/settings/auto-filing'),
   })
 }
 

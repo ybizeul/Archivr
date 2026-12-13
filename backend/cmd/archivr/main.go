@@ -14,6 +14,7 @@ import (
 	"github.com/archivr/backend/internal/api"
 	"github.com/archivr/backend/internal/archive"
 	"github.com/archivr/backend/internal/auth"
+	"github.com/archivr/backend/internal/autofiling"
 	"github.com/archivr/backend/internal/config"
 	"github.com/archivr/backend/internal/db"
 	"github.com/archivr/backend/internal/ingest"
@@ -101,6 +102,30 @@ func run(log *slog.Logger) error {
 
 	ocrPool := ocr.NewPool(st, layout, engine, ocrWorkers, log)
 	arch := &archive.Service{Store: st, Layout: layout, OCR: ocrPool, Log: log}
+	ocrPool.AfterOCR = func(ctx context.Context, doc store.Document, text string) {
+		if doc.FolderID != archive.InboxID {
+			return
+		}
+		rules, err := autofiling.LoadSettings(ctx, st)
+		if err != nil {
+			log.Warn("auto-filing settings unreadable", "error", err)
+			return
+		}
+		folderID, ok := rules.Match(text)
+		if !ok || folderID == archive.InboxID {
+			return
+		}
+		folder, err := st.FolderByID(ctx, folderID)
+		if err != nil || folder.Private || folder.PrivateInherited || (folder.IsSystem && folder.Path == archive.TrashName) {
+			log.Warn("auto-filing skipped unavailable destination", "doc_id", doc.ID, "folder_id", folderID)
+			return
+		}
+		if _, err := arch.Update(ctx, doc.ID, archive.Patch{FolderID: &folderID}); err != nil {
+			log.Warn("auto-filing failed", "doc_id", doc.ID, "folder_id", folderID, "error", err)
+			return
+		}
+		log.Info("auto-filed document", "doc_id", doc.ID, "folder_id", folderID)
+	}
 	importer := &ingest.Importer{Archive: arch, Store: st}
 	watcher := &ingest.WatchManager{Importer: importer, Store: st, MainDir: cfg.WatchDir, Interval: 5 * time.Second, Log: log}
 	mail := &ingest.IMAPPoller{Importer: importer, Store: st, Log: log}

@@ -25,11 +25,12 @@ const (
 // and every scanInterval, the scanner re-queues all pending documents, so a restart
 // never loses work.
 type Pool struct {
-	Store   *store.Store
-	Layout  storage.Layout
-	Engine  Engine
-	Workers int
-	Log     *slog.Logger
+	Store    *store.Store
+	Layout   storage.Layout
+	Engine   Engine
+	Workers  int
+	Log      *slog.Logger
+	AfterOCR func(ctx context.Context, doc store.Document, text string)
 
 	mu     sync.Mutex
 	queued map[int64]bool
@@ -187,6 +188,9 @@ func (p *Pool) process(ctx context.Context, id int64) {
 		return
 	}
 	p.Log.Info("ocr done", "id", id, "characters", len(text))
+	if p.AfterOCR != nil {
+		p.AfterOCR(ctx, doc, text)
+	}
 }
 
 func (p *Pool) setStatus(ctx context.Context, id int64, status, msg string) {

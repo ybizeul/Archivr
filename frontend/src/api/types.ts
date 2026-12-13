@@ -200,6 +200,16 @@ export interface WatchFolders {
   folders: WatchFolder[]
 }
 
+export interface AutoFilingRule {
+  query: string
+  folder_id: number
+  problem?: string
+}
+
+export interface AutoFilingSettings {
+  rules: AutoFilingRule[]
+}
+
 export interface PaperlessSettings {
   url: string
   token: string
