@@ -103,28 +103,47 @@ func run(log *slog.Logger) error {
 	ocrPool := ocr.NewPool(st, layout, engine, ocrWorkers, log)
 	arch := &archive.Service{Store: st, Layout: layout, OCR: ocrPool, Log: log}
 	ocrPool.AfterOCR = func(ctx context.Context, doc store.Document, text string) {
-		if doc.FolderID != archive.InboxID {
-			return
-		}
 		rules, err := autofiling.LoadSettings(ctx, st)
 		if err != nil {
 			log.Warn("auto-filing settings unreadable", "error", err)
 			return
 		}
-		folderID, ok := rules.Match(text)
-		if !ok || folderID == archive.InboxID {
+		matched := rules.MatchAll(text)
+		var patch archive.Patch
+		changed := false
+
+		if matched.FolderID != nil && doc.FolderID == archive.InboxID && *matched.FolderID != archive.InboxID {
+			folder, err := st.FolderByID(ctx, *matched.FolderID)
+			if err != nil || folder.Private || folder.PrivateInherited || (folder.IsSystem && folder.Path == archive.TrashName) {
+				log.Warn("auto-filing skipped unavailable destination", "doc_id", doc.ID, "folder_id", *matched.FolderID)
+			} else {
+				id := *matched.FolderID
+				patch.FolderID = &id
+				changed = true
+			}
+		}
+		if matched.Correspondent != nil && doc.CorrespondentID == nil {
+			c := *matched.Correspondent
+			patch.Correspondent = &c
+			changed = true
+		}
+		if matched.TypeID != nil && doc.TypeID == nil {
+			if _, err := st.TypeByID(ctx, *matched.TypeID); err != nil {
+				log.Warn("auto-filing skipped unknown type", "doc_id", doc.ID, "type_id", *matched.TypeID)
+			} else {
+				id := *matched.TypeID
+				patch.TypeID = &id
+				changed = true
+			}
+		}
+		if !changed {
 			return
 		}
-		folder, err := st.FolderByID(ctx, folderID)
-		if err != nil || folder.Private || folder.PrivateInherited || (folder.IsSystem && folder.Path == archive.TrashName) {
-			log.Warn("auto-filing skipped unavailable destination", "doc_id", doc.ID, "folder_id", folderID)
+		if _, err := arch.Update(ctx, doc.ID, patch); err != nil {
+			log.Warn("auto-filing failed", "doc_id", doc.ID, "error", err)
 			return
 		}
-		if _, err := arch.Update(ctx, doc.ID, archive.Patch{FolderID: &folderID}); err != nil {
-			log.Warn("auto-filing failed", "doc_id", doc.ID, "folder_id", folderID, "error", err)
-			return
-		}
-		log.Info("auto-filed document", "doc_id", doc.ID, "folder_id", folderID)
+		log.Info("auto-filed document", "doc_id", doc.ID, "folder_id", patch.FolderID, "correspondent", patch.Correspondent, "type_id", patch.TypeID)
 	}
 	importer := &ingest.Importer{Archive: arch, Store: st}
 	watcher := &ingest.WatchManager{Importer: importer, Store: st, MainDir: cfg.WatchDir, Interval: 5 * time.Second, Log: log}

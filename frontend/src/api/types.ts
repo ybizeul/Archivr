@@ -200,9 +200,14 @@ export interface WatchFolders {
   folders: WatchFolder[]
 }
 
+export type AutoFilingRuleKind = 'folder' | 'correspondent' | 'type'
+
 export interface AutoFilingRule {
+  kind: AutoFilingRuleKind
   query: string
-  folder_id: number
+  folder_id?: number
+  correspondent?: string
+  type_id?: number
   problem?: string
 }
 

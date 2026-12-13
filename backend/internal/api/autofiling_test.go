@@ -25,37 +25,49 @@ func TestAutoFilingEndpoints(t *testing.T) {
 	}
 
 	bills := decodeFolder(t, f.do("POST", "/api/v1/folders", map[string]any{"name": "Bills"}, admin))
-	taxes := decodeFolder(t, f.do("POST", "/api/v1/folders", map[string]any{"name": "Taxes"}, admin))
 	private := decodeFolder(t, f.do("POST", "/api/v1/folders", map[string]any{"name": "Secret"}, admin))
 	if rec := f.setPrivate(admin, private, true); rec.Code != http.StatusOK {
 		t.Fatalf("make private = %d", rec.Code)
 	}
+	var docType struct {
+		ID int64 `json:"id"`
+	}
+	decodeInto(t, f.do("POST", "/api/v1/types", map[string]any{"name": "Invoice"}, admin), &docType)
 
 	put := func(rules ...map[string]any) int {
 		return f.do("PUT", "/api/v1/admin/settings/auto-filing", map[string]any{"rules": rules}, admin).Code
 	}
 
 	if code := put(
-		map[string]any{"query": `(invoice and "electric company") or electricity`, "folder_id": bills},
-		map[string]any{"query": `tax and "2026"`, "folder_id": taxes},
+		map[string]any{"kind": "folder", "query": `(invoice and "electric company") or electricity`, "folder_id": bills},
+		map[string]any{"kind": "correspondent", "query": `"electric company"`, "correspondent": "Electric Co"},
+		map[string]any{"kind": "type", "query": `invoice`, "type_id": docType.ID},
 	); code != http.StatusOK {
 		t.Fatalf("save = %d", code)
 	}
 
 	decodeInto(t, f.do("GET", "/api/v1/admin/settings/auto-filing", nil, admin), &view)
-	if len(view.Rules) != 2 || view.Rules[0].FolderID != bills || view.Rules[1].FolderID != taxes {
+	if len(view.Rules) != 3 ||
+		view.Rules[0].Kind != "folder" || view.Rules[0].FolderID != bills ||
+		view.Rules[1].Kind != "correspondent" || view.Rules[1].Correspondent != "Electric Co" ||
+		view.Rules[2].Kind != "type" || view.Rules[2].TypeID != docType.ID {
 		t.Fatalf("saved view = %+v", view)
 	}
-	if view.Rules[0].Problem != "" || view.Rules[1].Problem != "" {
-		t.Fatalf("unexpected problem = %+v", view.Rules)
+	for i, r := range view.Rules {
+		if r.Problem != "" {
+			t.Fatalf("rule %d unexpected problem: %q", i, r.Problem)
+		}
 	}
 
 	bad := map[string][]map[string]any{
-		"empty query":    {{"query": "  ", "folder_id": bills}},
-		"invalid syntax": {{"query": "(invoice and", "folder_id": bills}},
-		"inbox folder":   {{"query": "invoice", "folder_id": 1}},
-		"unknown folder": {{"query": "invoice", "folder_id": 9999}},
-		"private folder": {{"query": "invoice", "folder_id": private}},
+		"empty query":         {{"kind": "folder", "query": "  ", "folder_id": bills}},
+		"invalid syntax":      {{"kind": "folder", "query": "(invoice and", "folder_id": bills}},
+		"unknown kind":        {{"kind": "tag", "query": "invoice", "folder_id": bills}},
+		"inbox folder":        {{"kind": "folder", "query": "invoice", "folder_id": 1}},
+		"unknown folder":      {{"kind": "folder", "query": "invoice", "folder_id": 9999}},
+		"private folder":      {{"kind": "folder", "query": "invoice", "folder_id": private}},
+		"empty correspondent": {{"kind": "correspondent", "query": "invoice", "correspondent": "  "}},
+		"unknown type":        {{"kind": "type", "query": "invoice", "type_id": 9999}},
 	}
 	for name, rules := range bad {
 		rec := f.do("PUT", "/api/v1/admin/settings/auto-filing", map[string]any{"rules": rules}, admin)
@@ -64,7 +76,6 @@ func TestAutoFilingEndpoints(t *testing.T) {
 		}
 	}
 
-	// Clearing rules succeeds.
 	if code := put(); code != http.StatusOK {
 		t.Fatalf("clear = %d", code)
 	}

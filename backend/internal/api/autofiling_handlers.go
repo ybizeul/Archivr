@@ -11,9 +11,12 @@ import (
 )
 
 type autoFilingRuleView struct {
-	Query    string `json:"query"`
-	FolderID int64  `json:"folder_id"`
-	Problem  string `json:"problem,omitempty"`
+	Kind          string `json:"kind"`
+	Query         string `json:"query"`
+	FolderID      int64  `json:"folder_id,omitempty"`
+	Correspondent string `json:"correspondent,omitempty"`
+	TypeID        int64  `json:"type_id,omitempty"`
+	Problem       string `json:"problem,omitempty"`
 }
 
 type autoFilingView struct {
@@ -23,18 +26,31 @@ type autoFilingView struct {
 func (s *server) autoFilingView(r *http.Request, user store.User, cfg autofiling.Settings) autoFilingView {
 	v := autoFilingView{Rules: make([]autoFilingRuleView, 0, len(cfg.Rules))}
 	for _, rule := range cfg.Rules {
-		item := autoFilingRuleView{Query: rule.Query, FolderID: rule.FolderID}
-		ok, err := s.Store.FolderVisibleTo(r.Context(), user.ID, rule.FolderID)
-		if err != nil || !ok {
-			item.Problem = "The destination folder no longer exists."
-		} else if folder, err := s.Store.FolderByID(r.Context(), rule.FolderID); err != nil {
-			item.Problem = "The destination folder no longer exists."
-		} else if folder.ID == archive.InboxID {
-			item.Problem = "Documents are already in the Inbox."
-		} else if folder.IsSystem && strings.EqualFold(folder.Path, archive.TrashName) {
-			item.Problem = "Documents cannot be auto-filed into Trash."
-		} else if folder.Private || folder.PrivateInherited {
-			item.Problem = "A private folder cannot be the destination."
+		item := autoFilingRuleView{
+			Kind:          rule.Kind,
+			Query:         rule.Query,
+			FolderID:      rule.FolderID,
+			Correspondent: rule.Correspondent,
+			TypeID:        rule.TypeID,
+		}
+		switch rule.Kind {
+		case autofiling.KindFolder:
+			ok, err := s.Store.FolderVisibleTo(r.Context(), user.ID, rule.FolderID)
+			if err != nil || !ok {
+				item.Problem = "The destination folder no longer exists."
+			} else if folder, err := s.Store.FolderByID(r.Context(), rule.FolderID); err != nil {
+				item.Problem = "The destination folder no longer exists."
+			} else if folder.ID == archive.InboxID {
+				item.Problem = "Documents are already in the Inbox."
+			} else if folder.IsSystem && strings.EqualFold(folder.Path, archive.TrashName) {
+				item.Problem = "Documents cannot be auto-filed into Trash."
+			} else if folder.Private || folder.PrivateInherited {
+				item.Problem = "A private folder cannot be the destination."
+			}
+		case autofiling.KindType:
+			if _, err := s.Store.TypeByID(r.Context(), rule.TypeID); err != nil {
+				item.Problem = "The document type no longer exists."
+			}
 		}
 		v.Rules = append(v.Rules, item)
 	}
@@ -62,8 +78,16 @@ func (s *server) putAutoFiling(w http.ResponseWriter, r *http.Request, user stor
 		return
 	}
 	for i, rule := range cfg.Rules {
-		if err := s.checkAutoFilingDestination(w, r, user, i+1, rule.FolderID); err != nil {
-			return
+		switch rule.Kind {
+		case autofiling.KindFolder:
+			if err := s.checkAutoFilingDestination(w, r, user, i+1, rule.FolderID); err != nil {
+				return
+			}
+		case autofiling.KindType:
+			if _, err := s.Store.TypeByID(ctx, rule.TypeID); err != nil {
+				writeError(w, http.StatusBadRequest, "INVALID_SETTINGS", fmt.Sprintf("rule %d: the document type does not exist", i+1))
+				return
+			}
 		}
 	}
 	if err := autofiling.SaveSettings(ctx, s.Store, cfg); err != nil {

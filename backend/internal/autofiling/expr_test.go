@@ -118,17 +118,38 @@ func TestParseErrors(t *testing.T) {
 func TestSettingsMatchOrder(t *testing.T) {
 	s := Settings{
 		Rules: []Rule{
-			{Query: `invoice and "electric company"`, FolderID: 10},
-			{Query: `invoice`, FolderID: 20},
+			{Kind: KindFolder, Query: `invoice and "electric company"`, FolderID: 10},
+			{Kind: KindFolder, Query: `invoice`, FolderID: 20},
+			{Kind: KindCorrespondent, Query: `"electric company"`, Correspondent: "Electric Co"},
+			{Kind: KindCorrespondent, Query: `invoice`, Correspondent: "Generic Vendor"},
+			{Kind: KindType, Query: `invoice`, TypeID: 5},
+			{Kind: KindType, Query: `electric`, TypeID: 6},
 		},
 	}
-	if id, ok := s.Match("Electric Company Invoice"); !ok || id != 10 {
-		t.Fatalf("first match = (%d, %v), want (10, true)", id, ok)
+	res := s.MatchAll("Electric Company Invoice")
+	if res.FolderID == nil || *res.FolderID != 10 {
+		t.Fatalf("folder = %v, want 10", res.FolderID)
 	}
-	if id, ok := s.Match("Water Invoice"); !ok || id != 20 {
-		t.Fatalf("second match = (%d, %v), want (20, true)", id, ok)
+	if res.Correspondent == nil || *res.Correspondent != "Electric Co" {
+		t.Fatalf("correspondent = %v, want Electric Co", res.Correspondent)
 	}
-	if _, ok := s.Match("Personal letter"); ok {
-		t.Fatalf("unexpected match")
+	if res.TypeID == nil || *res.TypeID != 5 {
+		t.Fatalf("type = %v, want 5", res.TypeID)
+	}
+
+	res2 := s.MatchAll("Water Invoice")
+	if res2.FolderID == nil || *res2.FolderID != 20 {
+		t.Fatalf("second folder = %v, want 20", res2.FolderID)
+	}
+	if res2.Correspondent == nil || *res2.Correspondent != "Generic Vendor" {
+		t.Fatalf("second correspondent = %v, want Generic Vendor", res2.Correspondent)
+	}
+	if res2.TypeID == nil || *res2.TypeID != 5 {
+		t.Fatalf("second type = %v, want 5", res2.TypeID)
+	}
+
+	res3 := s.MatchAll("Personal letter")
+	if res3.FolderID != nil || res3.Correspondent != nil || res3.TypeID != nil {
+		t.Fatalf("unexpected match: %+v", res3)
 	}
 }
