@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, FileButton, Group, Modal, Stack, Text } from '@mantine/core'
+import { ActionIcon, Button, FileButton, Group, Modal, Stack, Text, Tooltip } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { IconFileUpload } from '@tabler/icons-react'
 import { useReplaceFile } from '../api/queries'
@@ -40,9 +40,11 @@ export function ReplaceFileButton({ docId }: { docId: number }) {
     <>
       <FileButton onChange={setFile} accept={ACCEPT}>
         {(props) => (
-          <Button {...props} variant="default" size="xs" leftSection={<IconFileUpload size={14} stroke={1.6} />}>
-            Replace file
-          </Button>
+          <Tooltip label="Replace file">
+            <ActionIcon {...props} variant="default" size="lg" aria-label="Replace file">
+              <IconFileUpload size={16} stroke={1.6} />
+            </ActionIcon>
+          </Tooltip>
         )}
       </FileButton>
       <Modal opened={file !== null} onClose={close} title={`Replace the file of No. ${docId}?`} centered>

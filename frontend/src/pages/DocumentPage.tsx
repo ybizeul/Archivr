@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Alert, Anchor, Autocomplete, Badge, Box, Button, CopyButton, Group, Input, Loader, ScrollArea, Select, Stack, Text, TextInput, Title, ActionIcon, Tooltip } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
-import { IconArrowLeft, IconChevronLeft, IconChevronRight, IconCopy, IconCheck, IconShare, IconBookmark, IconBookmarkFilled } from '@tabler/icons-react'
+import { IconArrowLeft, IconChevronLeft, IconChevronRight, IconCopy, IconCheck, IconShare, IconBookmark, IconBookmarkFilled, IconTrash } from '@tabler/icons-react'
 import { useCorrespondents, useDocument, useDocuments, useFolders, usePatchDocument, useReOCR, useSetFavorite, useTags, useTypes } from '../api/queries'
 import type { DocumentDetail } from '../api/types'
 import { DateField } from '../components/DateField'
@@ -240,18 +240,23 @@ function DocumentView({ doc, libraryLocation }: { doc: DocumentDetail; libraryLo
               {doc.favorite ? <IconBookmarkFilled size={16} /> : <IconBookmark size={16} stroke={1.6} />}
             </ActionIcon>
           </Tooltip>
-          <Button
-            variant="default"
-            size="xs"
-            leftSection={<IconShare size={14} stroke={1.6} />}
-            onClick={() => setSharing(true)}
-          >
-            Share
-          </Button>
+          <Tooltip label="Share">
+            <ActionIcon variant="default" size="lg" aria-label="Share" onClick={() => setSharing(true)}>
+              <IconShare size={16} stroke={1.6} />
+            </ActionIcon>
+          </Tooltip>
           <ReplaceFileButton docId={doc.id} />
-          <Button variant="subtle" color="oxide" size="xs" onClick={() => setConfirmDelete(true)}>
-            {inTrash ? 'Delete permanently' : 'Delete'}
-          </Button>
+          <Tooltip label={inTrash ? 'Delete permanently' : 'Delete'}>
+            <ActionIcon
+              variant="subtle"
+              color="oxide"
+              size="lg"
+              aria-label={inTrash ? 'Delete permanently' : 'Delete'}
+              onClick={() => setConfirmDelete(true)}
+            >
+              <IconTrash size={16} stroke={1.6} />
+            </ActionIcon>
+          </Tooltip>
         </Group>
       </Group>
 
