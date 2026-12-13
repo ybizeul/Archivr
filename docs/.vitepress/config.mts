@@ -53,6 +53,7 @@ export default defineConfig({
           { text: 'Folders, types and tags', link: '/guide/organizing' },
           { text: 'Searching', link: '/guide/search' },
           { text: 'Text recognition (OCR)', link: '/guide/ocr' },
+          { text: 'Auto-filing', link: '/guide/auto-filing' },
           { text: 'Sharing a document', link: '/guide/sharing' },
           { text: 'Trash and expiry', link: '/guide/trash-and-expiry' },
           { text: 'Importing from Paperless-ngx', link: '/guide/paperless' },

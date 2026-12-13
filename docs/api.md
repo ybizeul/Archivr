@@ -178,6 +178,7 @@ Secrets are never returned. A set secret comes back as `********`, and sending `
 | `GET /admin/settings/imap/mailboxes` | Mailbox names on the server. |
 | `GET` / `PUT /admin/settings/ocr` | `enabled`, `languages` (Tesseract codes joined by `+`, such as `eng+fra`; the Admin screen builds it from checkboxes, one per entry in `installed_languages`), `timeout_seconds` (per page, 30 to 1800). The GET also reports which engines are found and which languages are installed, and `documents_missing_ocr`, the number of documents with no OCR text (OCR failed, was skipped, or stored no text). |
 | `POST /admin/ocr/run-missing` | Marks every document counted in `documents_missing_ocr` as pending and queues it. `202` with `{ "queued" }`. |
+| `GET` / `PUT /admin/settings/auto-filing` | `rules`, an ordered list. Each rule has `kind` (`folder`, `correspondent` or `type`), `query` (a keyword expression such as `(invoice and "electric company") or electricity`), and the value for its kind: `folder_id` (not the Inbox, Trash or a private folder), `correspondent` (name, up to 200 characters) or `type_id`. The first matching rule of each kind wins. The GET also returns a `problem` on each rule whose folder or type can no longer be used. `400 INVALID_SETTINGS` for a bad expression, an unknown kind, a missing value, more than 200 rules, or a folder or type that cannot be used. See [Auto-filing](./guide/auto-filing). |
 
 ## Admin: Paperless import
 

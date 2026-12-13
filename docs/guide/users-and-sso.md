@@ -7,7 +7,7 @@ Archivr has local accounts, and single sign-on with any OpenID Connect (OIDC) pr
 | Role | Can do |
 | --- | --- |
 | `user` | Use the archive: upload, sort, search, share, tag, favorite, make private folders, create personal access tokens. |
-| `admin` | Everything a user can, plus manage accounts, mail intake, document types, text recognition settings, Paperless imports and Empty Trash. |
+| `admin` | Everything a user can, plus manage accounts, mail intake, document types, text recognition and auto-filing settings, Paperless imports and Empty Trash. |
 
 Admins get **no exception** for private folders. See [Private folders](./organizing#private).
 

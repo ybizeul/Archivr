@@ -79,6 +79,7 @@ SQLite runs in WAL mode, so a power loss can drop the last committed transaction
 
 - A PDF with a text layer is read with `pdftotext`. Less than 20 characters counts as no text layer.
 - Otherwise the first 40 pages are rendered and read page by page, with the configured languages. The render resolution follows the scan, between 150 and 300 dpi.
+- After the text is saved and indexed, `ocr.Pool` calls its `AfterOCR` hook. The hook applies the auto-filing rules (`internal/autofiling`): the first matching folder rule moves a document still in the Inbox through `archive.Service.Update`, and the first matching correspondent or type rule sets a field that is still empty. Nothing is filed when OCR fails or is skipped.
 - Each page image is turned before it is read. If the document has a saved rotation (set with the rotate buttons), that turn is used. Otherwise Tesseract's orientation detection finds the turn, and it is applied only when Tesseract is confident. Images are turned the same way. The file on disk is never changed.
 - Changing a document's rotation reads its text again.
 - If Tesseract is not installed, documents are marked `skipped`. Installing it later and pressing **Run OCR again** fixes them.

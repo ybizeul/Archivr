@@ -30,6 +30,8 @@ Set these in **Admin → Text recognition**:
 
 The same screen reports which engines were found, which languages are installed, and how many documents have no text.
 
+Once a document is read, [auto-filing](./auto-filing) rules can set its folder, correspondent and type from the text.
+
 Tick only the languages you need. Tesseract tries every ticked language on each page, so reading gets slower, and can get less accurate, as the list grows. A new language list applies to documents read from then on. Documents that already have text keep it until you use **Run OCR again** on them.
 
 ## Statuses

@@ -62,7 +62,7 @@ Archivr files the documents one after another and shows how many could not be fi
 
 ## Reading the document
 
-Open any document beside the folder list. If it was scanned sideways, turn it. Turning is only a display setting: the file is never changed, and the text is read again with the new orientation. You can also step to the previous or next document, download the file, or replace it with a new scan. Replacing keeps the number, title, folder and tags.
+Open any document beside the folder list. If it was scanned sideways, turn it. Turning is only a display setting: the file is never changed, and the text is read again with the new orientation. You can also step to the previous or next document, download the file, or use the icon buttons in the top right to favorite, share, replace the file with a new scan, or delete the document. Replacing keeps the number, title, folder and tags.
 
 ![A document beside its title, date, type, correspondent, tags and folder](../screenshots/document.png)
 

@@ -4,7 +4,7 @@ Send one document to someone who has no account, with a link that expires when y
 
 ## Create a link
 
-Open the document and choose **Share**. Pick an expiry between one minute and one year. Copy the link and send it.
+Open the document and choose the **Share** icon in the top right. Pick an expiry between one minute and one year. Copy the link and send it.
 
 The link opens at `/share/{token}` in the web app. The person sees the title, date and file, and can view or download it.
 
