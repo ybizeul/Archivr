@@ -1,15 +1,15 @@
-import { useState } from 'react'
+import { useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   ActionIcon,
   Autocomplete,
   Button,
   Code,
   Group,
+  Input,
   Loader,
   Select,
   Stack,
   Text,
-  TextInput,
   Title,
   Tooltip,
 } from '@mantine/core'
@@ -207,11 +207,11 @@ function AutoFilingForm({
               allowDeselect={false}
               style={{ width: 165, flexShrink: 0 }}
             />
-            <TextInput
+            <RuleExpressionInput
               aria-label={`Keyword expression for rule ${i + 1}`}
-              placeholder='(keyword1 and "keyword 2") or keyword3'
+              placeholder='(keyword1 AND "keyword 2") OR keyword3'
               value={r.query}
-              onChange={(e) => patch(i, { query: e.currentTarget.value })}
+              onChange={(v) => patch(i, { query: v })}
               error={r.problem}
               style={{ flex: 2 }}
             />
@@ -299,5 +299,130 @@ function AutoFilingForm({
         </Group>
       </Stack>
     </Stack>
+  )
+}
+
+type RuleTokenKind = 'operator' | 'string' | 'paren' | 'whitespace'
+
+interface RuleToken {
+  kind: RuleTokenKind
+  text: string
+}
+
+function tokenizeRuleExpression(input: string): RuleToken[] {
+  const tokens: RuleToken[] = []
+  let i = 0
+  while (i < input.length) {
+    const ch = input[i]
+    if (/\s/.test(ch)) {
+      const start = i
+      while (i < input.length && /\s/.test(input[i])) i++
+      tokens.push({ kind: 'whitespace', text: input.slice(start, i) })
+      continue
+    }
+    if (ch === '(' || ch === ')') {
+      tokens.push({ kind: 'paren', text: ch })
+      i++
+      continue
+    }
+    if (ch === '"') {
+      const start = i
+      i++
+      while (i < input.length) {
+        if (input[i] === '\\' && i + 1 < input.length && (input[i + 1] === '"' || input[i + 1] === '\\')) {
+          i += 2
+          continue
+        }
+        if (input[i] === '"') {
+          i++
+          break
+        }
+        i++
+      }
+      tokens.push({ kind: 'string', text: input.slice(start, i) })
+      continue
+    }
+    const start = i
+    while (i < input.length && input[i] !== '(' && input[i] !== ')' && input[i] !== '"' && !/\s/.test(input[i])) {
+      i++
+    }
+    const text = input.slice(start, i)
+    const lower = text.toLowerCase()
+    if (lower === 'and' || lower === 'or') {
+      tokens.push({ kind: 'operator', text })
+    } else {
+      tokens.push({ kind: 'string', text })
+    }
+  }
+  return tokens
+}
+
+function RuleExpressionInput({
+  value,
+  onChange,
+  error,
+  placeholder,
+  'aria-label': ariaLabel,
+  style,
+}: {
+  value: string
+  onChange: (value: string) => void
+  error?: string
+  placeholder?: string
+  'aria-label': string
+  style?: CSSProperties
+}) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const backdropRef = useRef<HTMLDivElement>(null)
+
+  const syncScroll = () => {
+    if (inputRef.current && backdropRef.current) {
+      backdropRef.current.scrollLeft = inputRef.current.scrollLeft
+    }
+  }
+
+  const tokens = useMemo(() => tokenizeRuleExpression(value), [value])
+
+  return (
+    <Input.Wrapper error={error} style={style}>
+      <div className="ax-rule-expr">
+        <div ref={backdropRef} className="ax-rule-expr-backdrop" aria-hidden="true">
+          <span className="ax-rule-expr-content">
+            {tokens.map((tok, idx) => {
+              if (tok.kind === 'operator') {
+                return (
+                  <span key={idx} className="ax-rule-tok-op">
+                    {tok.text}
+                  </span>
+                )
+              }
+              if (tok.kind === 'string') {
+                return (
+                  <span key={idx} className="ax-rule-tok-str">
+                    {tok.text}
+                  </span>
+                )
+              }
+              return <span key={idx}>{tok.text}</span>
+            })}
+          </span>
+        </div>
+        <Input
+          ref={inputRef}
+          aria-label={ariaLabel}
+          placeholder={placeholder}
+          value={value}
+          error={Boolean(error)}
+          onChange={(e) => {
+            onChange(e.currentTarget.value)
+            requestAnimationFrame(syncScroll)
+          }}
+          onScroll={syncScroll}
+          onKeyUp={syncScroll}
+          onClick={syncScroll}
+          classNames={{ input: 'ax-rule-expr-input' }}
+        />
+      </div>
+    </Input.Wrapper>
   )
 }

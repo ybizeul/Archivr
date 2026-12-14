@@ -1273,3 +1273,59 @@ html[data-mantine-color-scheme='dark'] .mantine-Button-root[data-variant='filled
     display: none;
   }
 }
+
+/* Auto-filing rule expression input with syntax highlighting. */
+.ax-rule-expr {
+  position: relative;
+}
+
+.ax-rule-expr-input,
+.ax-rule-expr-backdrop {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 13px;
+  line-height: 1.4;
+  letter-spacing: 0;
+  padding-inline: 12px;
+}
+
+.ax-rule-expr-input {
+  color: transparent !important;
+  caret-color: var(--ax-ink);
+}
+
+.ax-rule-expr-input::placeholder {
+  color: var(--input-placeholder-color, var(--mantine-color-placeholder));
+}
+
+.ax-rule-expr-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid transparent;
+  box-sizing: border-box;
+  color: var(--ax-ink);
+}
+
+.ax-rule-expr-content {
+  white-space: pre;
+}
+
+.ax-rule-tok-op {
+  color: light-dark(var(--mantine-color-green-8), var(--mantine-color-green-4));
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.ax-rule-tok-str {
+  color: light-dark(var(--mantine-color-red-8), var(--mantine-color-red-4));
+}
+
+@media (pointer: coarse) {
+  .ax-rule-expr-backdrop {
+    font-size: 16px !important;
+  }
+}
