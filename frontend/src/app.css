@@ -39,6 +39,8 @@ html[data-mantine-color-scheme='light'] {
   --ax-muted: #4a5e72;
   --ax-selected: #dce8f2;
   --ax-shadow: 0 1px 2px rgba(15, 42, 74, 0.06), 0 6px 18px rgba(15, 42, 74, 0.08);
+  --ax-tok-op: #1b7a3d;
+  --ax-tok-str: #c92a2a;
 }
 
 html[data-mantine-color-scheme='dark'] {
@@ -52,6 +54,8 @@ html[data-mantine-color-scheme='dark'] {
   --ax-muted: #8fa3b8;
   --ax-selected: #1b3350;
   --ax-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.35);
+  --ax-tok-op: #69db7c;
+  --ax-tok-str: #ff6b6b;
 }
 
 /* Filled buttons in dark mode use the lifted Prussian, so the label is dark ink
@@ -1315,13 +1319,13 @@ html[data-mantine-color-scheme='dark'] .mantine-Button-root[data-variant='filled
 }
 
 .ax-rule-tok-op {
-  color: light-dark(var(--mantine-color-green-8), var(--mantine-color-green-4));
+  color: var(--ax-tok-op);
   text-transform: uppercase;
   font-weight: 500;
 }
 
 .ax-rule-tok-str {
-  color: light-dark(var(--mantine-color-red-8), var(--mantine-color-red-4));
+  color: var(--ax-tok-str);
 }
 
 @media (pointer: coarse) {
