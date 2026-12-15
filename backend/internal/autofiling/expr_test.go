@@ -75,6 +75,72 @@ func TestParseAndMatch(t *testing.T) {
 			text:  "alpha beta",
 			want:  true,
 		},
+		{
+			name:  "not keyword absent",
+			query: "not draft",
+			text:  "Final Invoice",
+			want:  true,
+		},
+		{
+			name:  "not keyword present",
+			query: "not draft",
+			text:  "Draft Invoice",
+			want:  false,
+		},
+		{
+			name:  "and not excludes match",
+			query: "invoice and not draft",
+			text:  "Draft Invoice",
+			want:  false,
+		},
+		{
+			name:  "and not allows match",
+			query: "invoice and not draft",
+			text:  "Final Invoice",
+			want:  true,
+		},
+		{
+			name:  "not with parenthesized expression",
+			query: "invoice and not (draft or cancelled)",
+			text:  "Cancelled Invoice",
+			want:  false,
+		},
+		{
+			name:  "not binds tighter than and",
+			query: "not a and b",
+			text:  "a b",
+			want:  false,
+		},
+		{
+			name:  "not binds tighter than and true case",
+			query: "not a and b",
+			text:  "b",
+			want:  true,
+		},
+		{
+			name:  "not binds tighter than or",
+			query: "not a or b",
+			text:  "a b",
+			want:  true,
+		},
+		{
+			name:  "double negation",
+			query: "not not invoice",
+			text:  "Invoice #1",
+			want:  true,
+		},
+		{
+			name:  "uppercase NOT",
+			query: "invoice AND NOT draft",
+			text:  "Final Invoice",
+			want:  true,
+		},
+		{
+			name:  "quoted not as literal word",
+			query: `"do not pay" and invoice`,
+			text:  "Invoice - DO NOT PAY",
+			want:  true,
+		},
 	}
 
 	for _, tc := range tests {
@@ -107,6 +173,11 @@ func TestParseErrors(t *testing.T) {
 		`"   "`,
 		"foo bar",
 		"(foo) (bar)",
+		"not",
+		"foo not",
+		"foo not bar",
+		"foo and not",
+		"not ()",
 	}
 	for _, q := range bad {
 		if _, err := Parse(q); err == nil {
