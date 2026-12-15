@@ -24,10 +24,10 @@ An expression looks like this:
 (invoice and "electric company") or electricity
 ```
 
-- `and` and `or` work in any letter case. `and` binds tighter than `or`, so `a or b and c` means `a or (b and c)`. Parentheses group terms and change that order.
+- `and`, `or` and `not` work in any letter case. `not` binds tighter than `and`, which binds tighter than `or`, so `a or not b and c` means `a or ((not b) and c)`. Parentheses group terms and change that order.
 - Wrap a phrase that contains spaces in double quotes, such as `"electric company"`. Line breaks in the OCR text count as spaces, so a phrase split across two lines still matches.
 - Matching ignores letter case. It is a plain substring match: `tax` also matches `taxi`. Accents are not ignored, so `café` does not match `cafe`.
-- There is no `not`. Keywords are matched against the OCR text only, not the title or tags.
+- Keywords are matched against the OCR text only, not the title or tags.
 - An expression with an unclosed quote or parenthesis, or a missing keyword, cannot be saved.
 
 ## When it runs

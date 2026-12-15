@@ -168,9 +168,9 @@ function AutoFilingForm({
         <Title order={4}>Auto-filing</Title>
         <Text size="sm" c="dimmed">
           Automatically set a document&apos;s folder, correspondent, or type after OCR completes. Rules are checked in
-          order and stop at the first match for each rule kind. Combine keywords with <Code>and</Code>, <Code>or</Code>,
-          and parentheses, and wrap phrases with spaces in double quotes — for example:{' '}
-          <Code>(invoice and &quot;electric company&quot;) or electricity</Code>.
+          order and stop at the first match for each rule kind. Combine keywords with <Code>and</Code>, <Code>or</Code>,{' '}
+          <Code>not</Code>, and parentheses, and wrap phrases with spaces in double quotes — for example:{' '}
+          <Code>(invoice and &quot;electric company&quot;) and not draft</Code>.
         </Text>
       </div>
 
@@ -348,7 +348,7 @@ function tokenizeRuleExpression(input: string): RuleToken[] {
     }
     const text = input.slice(start, i)
     const lower = text.toLowerCase()
-    if (lower === 'and' || lower === 'or') {
+    if (lower === 'and' || lower === 'or' || lower === 'not') {
       tokens.push({ kind: 'operator', text })
     } else {
       tokens.push({ kind: 'string', text })

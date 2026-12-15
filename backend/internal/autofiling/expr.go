@@ -37,6 +37,14 @@ func (o orExpr) eval(text string) bool {
 	return o.left.eval(text) || o.right.eval(text)
 }
 
+type notExpr struct {
+	expr Expr
+}
+
+func (n notExpr) eval(text string) bool {
+	return !n.expr.eval(text)
+}
+
 // Match reports whether text satisfies the compiled expression.
 func Match(e Expr, text string) bool {
 	if e == nil {
@@ -73,6 +81,7 @@ const (
 	tokRParen
 	tokAnd
 	tokOr
+	tokNot
 	tokWord
 )
 
@@ -138,6 +147,8 @@ func tokenize(input string) ([]token, error) {
 				tokens = append(tokens, token{kind: tokAnd, val: raw})
 			case "or":
 				tokens = append(tokens, token{kind: tokOr, val: raw})
+			case "not":
+				tokens = append(tokens, token{kind: tokNot, val: raw})
 			default:
 				tokens = append(tokens, token{kind: tokWord, val: normalizeText(raw)})
 			}
@@ -166,9 +177,9 @@ func (p *parser) next() token {
 
 // Parse compiles a keyword expression of the form:
 //
-//	(keyword1 and "keyword 2") or keyword3
+//	(keyword1 and "keyword 2") or not keyword3
 //
-// "and" binds tighter than "or". Parentheses override precedence.
+// "not" binds tighter than "and", which binds tighter than "or". Parentheses override precedence.
 func Parse(input string) (Expr, error) {
 	if strings.TrimSpace(input) == "" {
 		return nil, fmt.Errorf("expression cannot be empty")
@@ -205,19 +216,31 @@ func (p *parser) parseOr() (Expr, error) {
 }
 
 func (p *parser) parseAnd() (Expr, error) {
-	left, err := p.parseFactor()
+	left, err := p.parseNot()
 	if err != nil {
 		return nil, err
 	}
 	for p.peek().kind == tokAnd {
 		p.next()
-		right, err := p.parseFactor()
+		right, err := p.parseNot()
 		if err != nil {
 			return nil, err
 		}
 		left = andExpr{left: left, right: right}
 	}
 	return left, nil
+}
+
+func (p *parser) parseNot() (Expr, error) {
+	if p.peek().kind == tokNot {
+		p.next()
+		expr, err := p.parseNot()
+		if err != nil {
+			return nil, err
+		}
+		return notExpr{expr: expr}, nil
+	}
+	return p.parseFactor()
 }
 
 func (p *parser) parseFactor() (Expr, error) {
@@ -240,6 +263,6 @@ func (p *parser) parseFactor() (Expr, error) {
 	case tokEOF:
 		return nil, fmt.Errorf("unexpected end of expression")
 	default:
-		return nil, fmt.Errorf("unexpected %q; expected a keyword or '('", tok.val)
+		return nil, fmt.Errorf("unexpected %q; expected a keyword, 'not', or '('", tok.val)
 	}
 }
