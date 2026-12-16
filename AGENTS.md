@@ -2,7 +2,7 @@
 
 ## Commit Messages
 
-Always use [Conventional Commits](https://www.conventionalcommits.org/) for all commit messages in this repository. Release changelogs are generated automatically from commit messages by GoReleaser (`.goreleaser.yaml`).
+Always use [Conventional Commits](https://www.conventionalcommits.org/) for all commit messages in this repository. Release notes are generated automatically from commit messages by GoReleaser (`.goreleaser.yaml`) when a release tag (`v*.*.*`) is pushed; only `feat` and `fix` commits are displayed in release notes.
 
 Format:
 
@@ -11,8 +11,8 @@ Format:
 ```
 
 Common types:
-- `feat`: new feature
-- `fix`: bug fix
+- `feat`: new feature (included in release notes)
+- `fix`: bug fix (included in release notes)
 - `perf`: performance improvement
 - `refactor`: code change that neither fixes a bug nor adds a feature
 - `docs`: documentation only changes

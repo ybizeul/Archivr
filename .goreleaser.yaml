@@ -10,36 +10,25 @@ changelog:
   use: github
   groups:
     - title: Features
-      regexp: '^.*?feat(\([[:word:]]+\))??!?:.+$'
+      regexp: '^.*?feat(\([^)]+\))?!?:.+$'
       order: 0
     - title: Bug Fixes
-      regexp: '^.*?fix(\([[:word:]]+\))??!?:.+$'
+      regexp: '^.*?fix(\([^)]+\))?!?:.+$'
       order: 1
-    - title: Performance
-      regexp: '^.*?perf(\([[:word:]]+\))??!?:.+$'
-      order: 2
-    - title: Documentation
-      regexp: '^.*?docs(\([[:word:]]+\))??!?:.+$'
-      order: 3
-    - title: Refactoring
-      regexp: '^.*?refactor(\([[:word:]]+\))??!?:.+$'
-      order: 4
-    - title: Others
-      order: 999
   filters:
     exclude:
-      - '^chore:'
-      - '^chore\('
-      - '^ci:'
-      - '^ci\('
-      - '^test:'
-      - '^test\('
-      - '^style:'
-      - '^style\('
-      - '^build:'
-      - '^build\('
+      - '^perf(\([^)]+\))?!?:'
+      - '^docs(\([^)]+\))?!?:'
+      - '^refactor(\([^)]+\))?!?:'
+      - '^chore(\([^)]+\))?!?:'
+      - '^ci(\([^)]+\))?!?:'
+      - '^test(\([^)]+\))?!?:'
+      - '^style(\([^)]+\))?!?:'
+      - '^build(\([^)]+\))?!?:'
+      - '^revert(\([^)]+\))?!?:'
       - '^Merge pull request'
       - '^Merge branch'
+      - '^Bump '
 
 release:
   github:
