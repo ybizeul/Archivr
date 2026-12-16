@@ -17,6 +17,7 @@ import { SheetBar } from '../components/SheetBar'
 import { TagsField } from '../components/TagsField'
 import { errorMessage, folderTitle, formatBytes, formatDate, formatDateTime, isTrash, OCR_LABEL, todayISO } from '../lib/format'
 import { useLibraryLocation } from '../lib/libraryLocation'
+import { useFolderSubtree } from '../lib/folderSubtree'
 
 /** A document opens beside the library's folder tree (except on phones), so the user keeps their place. */
 export function DocumentPage() {
@@ -93,12 +94,15 @@ function useNeighbours(doc: DocumentDetail, libraryLocation: string) {
   const folder = Number(params.get('folder')) || undefined
   const q = params.get('q') ?? ''
   const page = Math.max(1, Number(params.get('page')) || 1)
+  const savedSubtree = useFolderSubtree(folder)
+  const subtreeParam = params.get('subtree')
+  const subtree = folder !== undefined && (subtreeParam === null ? savedSubtree : subtreeParam !== '0')
 
   const remembered = useDocuments({
     q: q || undefined,
     favorite: params.get('favorites') === '1' || undefined,
     folder,
-    subtree: folder !== undefined && params.get('subtree') !== '0',
+    subtree,
     type: Number(params.get('type')) || undefined,
     tag: params.get('tag') || undefined,
     from: params.get('from') || undefined,
