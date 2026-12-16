@@ -11,6 +11,7 @@ import { EmptyTrashDialog } from '../components/EmptyTrashDialog'
 import { LibraryBrowser } from '../components/LibraryBrowser'
 import { Snippet } from '../components/Snippet'
 import { accession, formatDate, folderLabel, folderName, folderTitle, isTrash, OCR_LABEL } from '../lib/format'
+import { setFolderSubtree, useFolderSubtree } from '../lib/folderSubtree'
 import { rememberLibraryLocation } from '../lib/libraryLocation'
 
 const PAGE_SIZE = 50
@@ -61,7 +62,9 @@ export function LibraryPage() {
   const to = params.get('to') ?? ''
   const ocr = params.get('ocr') ?? ''
   const sort = params.get('sort') ?? ''
-  const subtree = params.get('subtree') !== '0'
+  const savedSubtree = useFolderSubtree(folder)
+  const subtreeParam = params.get('subtree')
+  const subtree = subtreeParam === null ? savedSubtree : subtreeParam !== '0'
   const page = Math.max(1, Number(params.get('page')) || 1)
 
   // Each control writes its value to the URL, so a filtered view can be bookmarked and shared.
@@ -157,11 +160,11 @@ export function LibraryPage() {
               tag={tag}
               favorites={favorites}
               onFavorites={() => {
-                update({ favorites: '1', folder: undefined, page: undefined })
+                update({ favorites: '1', folder: undefined, subtree: undefined, page: undefined })
                 setBrowseOpen(false)
               }}
               onFolder={(id) => {
-                update({ folder: id ? String(id) : undefined, favorites: undefined, page: undefined })
+                update({ folder: id ? String(id) : undefined, favorites: undefined, subtree: undefined, page: undefined })
                 setBrowseOpen(false)
               }}
               onTag={(t) => update({ tag: t })}
@@ -277,7 +280,10 @@ export function LibraryPage() {
                   className="ax-filter-wide"
                   label="Include subfolders"
                   checked={subtree}
-                  onChange={(e) => update({ subtree: e.currentTarget.checked ? undefined : '0' })}
+                  onChange={(e) => {
+                    setFolderSubtree(folder, e.currentTarget.checked)
+                    update({ subtree: undefined })
+                  }}
                   size="sm"
                 />
               )}
@@ -289,7 +295,7 @@ export function LibraryPage() {
           <FolderGrid
             folders={subfolders}
             parent={parentCard}
-            onOpen={(id) => update({ folder: id === undefined ? undefined : String(id), favorites: undefined })}
+            onOpen={(id) => update({ folder: id === undefined ? undefined : String(id), favorites: undefined, subtree: undefined })}
           />
         )}
 
