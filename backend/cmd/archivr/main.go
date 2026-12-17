@@ -44,7 +44,7 @@ func run(log *slog.Logger) error {
 	}
 	layout := storage.Layout{DataDir: cfg.DataDir}
 	for _, dir := range []string{
-		cfg.DataDir, layout.DocumentsRoot(), layout.TrashDir(), layout.CacheDir(), cfg.WatchDir,
+		cfg.DataDir, filepath.Dir(cfg.DBPath), layout.DocumentsRoot(), layout.TrashDir(), layout.CacheDir(), cfg.WatchDir,
 	} {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			return err

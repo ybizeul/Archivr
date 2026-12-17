@@ -8,15 +8,16 @@ SQLite and the file tree are not shared between instances. Never run two Archivr
 
 ## Container
 
-Run the official image, `ghcr.io/ybizeul/archivr`, pinned to a release tag where you can (see [Choosing a version](./installation#choosing-a-version)). It listens on port 8080 and keeps its data in the `/data` volume. Defaults baked into the image:
+Run the official image, `ghcr.io/ybizeul/archivr`, pinned to a release tag where you can (see [Choosing a version](./installation#choosing-a-version)). It listens on port 8080, keeps documents in the `/data` volume, and keeps the SQLite database in the `/db` volume. Defaults baked into the image:
 
 | Variable | Value |
 | --- | --- |
 | `LISTEN_ADDR` | `:8080` |
 | `DATA_DIR` | `/data` |
+| `DB_PATH` | `/db/archivr.db` |
 | `WATCH_DIR` | `/data/ingest` |
 
-The container runs as the unprivileged user `archivr`, so the `/data` volume must be writable by it. On Kubernetes, set `fsGroup: 1000`. The readiness endpoint is `GET /healthz`, which returns `{ "status": "ok" }`.
+The container runs as the unprivileged user `archivr`, so both `/data` and `/db` must be writable by it. On Kubernetes, set `fsGroup: 1000`. The `/db` volume must be local/block storage and **not an NFS volume** (Archivr refuses to open a SQLite database on an NFS mount). The readiness endpoint is `GET /healthz`, which returns `{ "status": "ok" }`.
 
 Always set:
 
@@ -71,7 +72,7 @@ server {
 
 `deploy/k8s/archivr.yaml` is an example with a Traefik `IngressRoute`. It already uses the official image. Replace the placeholders (host, admin email) before applying it. It uses:
 
-- a **StatefulSet** with `replicas: 1` and a 50 GiB volume claim template
+- a **StatefulSet** with `replicas: 1`, a 50 GiB `data` volume claim (`/data`) and a 5 GiB `db` volume claim (`/db`, must be non-NFS local/block storage)
 - `terminationGracePeriodSeconds: 30`, so running OCR jobs can finish or stop cleanly
 - `fsGroup: 1000` for the volume
 - a readiness probe on `/healthz`

@@ -24,8 +24,8 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/archivr ./cmd/arch
 FROM alpine:3.25
 ARG TARGETARCH
 
-# Litestream replicates the database when LITESTREAM_REPLICA_URL is set. It is always
-# present, but unused unless that variable is set. Pinned by version and checksum.
+# Litestream is kept only for one-time migration restores when LITESTREAM_REPLICA_URL
+# is set and no database exists at DB_PATH yet. Pinned by version and checksum.
 ARG LITESTREAM_VERSION=0.5.20
 RUN set -eux; \
     case "$TARGETARCH" in \
@@ -44,7 +44,8 @@ RUN apk add --no-cache \
       tesseract-ocr-data-eng tesseract-ocr-data-fra tesseract-ocr-data-deu tesseract-ocr-data-spa \
       tesseract-ocr-data-ita tesseract-ocr-data-por tesseract-ocr-data-nld tesseract-ocr-data-pol \
       poppler-utils \
- && adduser -D -h /data archivr
+ && adduser -D -h /data archivr \
+ && mkdir -p /db && chown archivr:archivr /db
 COPY --from=api /out/archivr /usr/local/bin/archivr
 COPY --chmod=755 deploy/docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 COPY deploy/docker/litestream.yml /etc/litestream.yml
@@ -52,7 +53,8 @@ COPY deploy/docker/litestream.yml /etc/litestream.yml
 USER archivr
 ENV LISTEN_ADDR=:8080 \
     DATA_DIR=/data \
+    DB_PATH=/db/archivr.db \
     WATCH_DIR=/data/ingest
-VOLUME ["/data"]
+VOLUME ["/data", "/db"]
 EXPOSE 8080
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

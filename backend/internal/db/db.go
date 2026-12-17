@@ -25,6 +25,9 @@ var migrationFiles embed.FS
 // WAL lets the HTTP handlers read while the ingest and OCR workers write.
 // Foreign keys are off by default in SQLite, so they are enabled per connection.
 func Open(ctx context.Context, path string) (*sql.DB, error) {
+	if err := checkNotNFS(path); err != nil {
+		return nil, err
+	}
 	dsn := sqliteDSN(path)
 	conn, err := sql.Open("sqlite", dsn)
 	if err != nil {

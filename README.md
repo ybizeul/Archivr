@@ -51,7 +51,7 @@ The full documentation is at **https://archivr.tynsoe.org/**: installation, guid
 The easiest way to run Archivr is the official Docker image, `ghcr.io/ybizeul/archivr`. It includes Tesseract (English, French, German, Spanish, Italian, Portuguese, Dutch and Polish) and Poppler.
 
 ```sh
-docker run -p 8080:8080 -v archivr-data:/data \
+docker run -p 8080:8080 -v archivr-data:/data -v archivr-db:/db \
   -e PUBLIC_URL=http://localhost:8080 -e INIT_PASSWORD=change-me \
   ghcr.io/ybizeul/archivr:latest
 ```
@@ -84,8 +84,8 @@ To build or change Archivr itself, see [DEVELOPER.md](DEVELOPER.md).
 | `INIT_ADMIN_EMAIL` | `admin@archivr.local` | The first admin account. |
 | `INIT_PASSWORD` | unset | Bootstrap password. **Applied on every start while set.** It resets that account's password and role, so remove it once you can sign in. |
 | `DEBUG` | off | Verbose logging. |
-| `DB_PATH` | `DATA_DIR/archivr.db` | Location of the SQLite file. Set by the container when Litestream is enabled. |
-| `LITESTREAM_REPLICA_URL` | unset | Enables continuous replication with Litestream, for example `s3://bucket/archivr`. See below. |
+| `DB_PATH` | `DATA_DIR/archivr.db` (`/db/archivr.db` in the container) | Location of the SQLite file. Must be on a local (non-NFS) volume. |
+| `LITESTREAM_REPLICA_URL` | unset | One-time migration only: restores an existing Litestream replica into `DB_PATH` if no database exists there yet. Continuous replication is no longer used. |
 
 Mail intake (IMAP) and sign-in (OIDC) are configured in **Admin** after first start. OCR languages and time limits are configured there too.
 
@@ -110,16 +110,11 @@ In **Admin → Paperless**, enter the address of your Paperless-ngx server and a
 - Nothing is changed in Paperless. The token only needs to read documents.
 - A server with a self-signed or internal certificate needs **Ignore SSL certificate errors**. It is off by default, and with it on the certificate is not checked at all, so use it only on a network you trust. Adding your certificate authority to the system trust store is the safer fix.
 
-### Replicating the database with Litestream
+### Migrating from Litestream
 
-The image includes [Litestream](https://litestream.io). It is off unless `LITESTREAM_REPLICA_URL` is set. Without it, the database stays in `DATA_DIR` and nothing changes.
+Continuous Litestream replication is no longer used; the database now lives on its own non-NFS `/db` mount (`DB_PATH=/db/archivr.db`).
 
-- With it, the database runs from the container's local disk at `/tmp/archivr.db` (`ARCHIVR_LOCAL_DB` changes this). It is not under `DATA_DIR`, so SQLite never writes its WAL to a network volume. Documents, the ingest folder, and the rest stay in `DATA_DIR`.
-- On every start, the database is restored from the newest replica. Litestream then streams every change while Archivr runs. Litestream runs Archivr as its child process and forwards shutdown signals, so `docker stop` and pod termination stop both cleanly.
-- If there is no replica yet but `DATA_DIR/archivr.db` exists, the container refuses to start. Starting would create an empty database beside the real documents. To enable replication on an existing archive, copy the database to the local path, then run `litestream replicate -once` with the same config so the first snapshot is written before the first start.
-- Run exactly one container per replica, including during upgrades. Two Litestream processes writing the same replica corrupt it, and every later restore inherits the damage. On Kubernetes, use a StatefulSet (as in `deploy/k8s/archivr.yaml`) or a Deployment with `strategy: Recreate`. The default `RollingUpdate` starts the new pod before it stops the old one.
-- For S3, set `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_REGION` when your provider needs it. For a local folder, use `file:///path/to/replica`.
-- Replication covers the database only. Keep the `documents/` folder backed up as well. Files written after the last replicated change can exist without a database row. Their sidecars still hold the metadata.
+If you are upgrading from a deployment that had `LITESTREAM_REPLICA_URL` set and `/db/archivr.db` does not exist yet, the container entrypoint performs a **one-time restore** from the replica into `DB_PATH` before starting Archivr. Once verified, remove `LITESTREAM_REPLICA_URL` (and any S3 credentials). If `DB_PATH` already exists, `LITESTREAM_REPLICA_URL` is ignored.
 
 ## Where the files live
 
