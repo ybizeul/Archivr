@@ -26,7 +26,7 @@ ARG TARGETARCH
 
 # Litestream replicates the database when LITESTREAM_REPLICA_URL is set. It is always
 # present, but unused unless that variable is set. Pinned by version and checksum.
-ARG LITESTREAM_VERSION=0.5.20
+ARG LITESTREAM_VERSION=0.5.21
 RUN set -eux; \
     case "$TARGETARCH" in \
       amd64) ls_arch=x86_64; ls_sha=4e1688865b0b3e064de9ca3c6b4145389c4835b05c416e584f034b9c3bf424f6 ;; \
