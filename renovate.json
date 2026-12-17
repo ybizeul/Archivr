@@ -36,6 +36,14 @@
       "groupName": "docs-dependencies"
     },
     {
+      "description": "Ignore Vite major updates in docs until VitePress supports Vite 7+",
+      "matchManagers": ["npm"],
+      "matchFileNames": ["docs/**"],
+      "matchPackageNames": ["vite"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
       "description": "Group GitHub Actions updates",
       "matchManagers": ["github-actions"],
       "groupName": "github-actions"
