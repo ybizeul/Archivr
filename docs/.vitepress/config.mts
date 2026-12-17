@@ -64,7 +64,7 @@ export default defineConfig({
         items: [
           { text: 'Users and single sign-on', link: '/guide/users-and-sso' },
           { text: 'Deployment', link: '/guide/deployment' },
-          { text: 'Backups and Litestream', link: '/guide/backups' },
+          { text: 'Backups', link: '/guide/backups' },
           { text: 'MCP server for AI clients', link: '/guide/mcp' },
           { text: 'Troubleshooting', link: '/guide/troubleshooting' },
           { text: 'Known limits', link: '/guide/known-limits' },

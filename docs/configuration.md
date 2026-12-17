@@ -20,14 +20,6 @@ Archivr is configured in two places:
 | `INIT_PASSWORD` | unset | Bootstrap password. **Applied on every start while set.** It resets that account's password and role, so remove it once you can sign in. |
 | `DEBUG` | off | Verbose logging. |
 | `DB_PATH` | `DATA_DIR/archivr.db` (`/db/archivr.db` in the container) | Location of the SQLite file. Must be on a local (non-NFS) volume. |
-| `LITESTREAM_REPLICA_URL` | unset | One-time migration only: restores an existing Litestream replica into `DB_PATH` if no database exists there yet. Continuous replication is no longer used. |
-
-### Container only
-
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` | unset | Credentials for an S3 replica during one-time Litestream migration. |
-
 The container image sets `LISTEN_ADDR=:8080`, `DATA_DIR=/data`, `DB_PATH=/db/archivr.db` and `WATCH_DIR=/data/ingest`.
 
 ## Example `.env`

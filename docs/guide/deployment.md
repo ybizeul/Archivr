@@ -89,7 +89,7 @@ kubectl apply -f deploy/k8s/archivr.yaml
 
 Once you can sign in, remove `INIT_PASSWORD` from the secret and from the manifest.
 
-If you enable [Litestream](./backups), use a StatefulSet (as in the example) or a Deployment with `strategy: Recreate`, never the default `RollingUpdate`.
+Use a StatefulSet (as in the example) or a Deployment with `strategy: Recreate`, never the default `RollingUpdate`, so that two instances never run against the same data.
 
 ## Upgrading
 

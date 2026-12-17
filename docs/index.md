@@ -59,12 +59,12 @@ features:
     linkText: Files on disk
   - icon: 🛟
     title: Backups
-    details: Optional continuous replication of the database with Litestream, and a document tree you can back up with any tool.
+    details: The database and the document tree can both be backed up with any tool.
     link: /guide/backups
-    linkText: Backups and Litestream
+    linkText: Backups
   - icon: 🐳
     title: One container
-    details: The Docker image bundles Tesseract, Poppler and Litestream. One process, one SQLite file, one directory tree.
+    details: The Docker image bundles Tesseract and Poppler. One process, one SQLite file, one directory tree.
     link: /guide/deployment
     linkText: Deployment
 ---

@@ -1,4 +1,4 @@
-# Backups and Litestream
+# Backups
 
 An Archivr archive has three parts to protect:
 
@@ -17,15 +17,6 @@ Sidecars keep the metadata next to the files, but **no tool rebuilds the databas
 ## A simple backup
 
 Stop writing (or take volume snapshots), then copy both `DATA_DIR` and the `/db` directory (`DB_PATH`). Any tool works, because documents are plain files: `rsync`, `restic`, `borg`, a ZFS or LVM snapshot, or your NAS.
-
-## Migrating from Litestream
-
-Continuous replication with Litestream is no longer used; the SQLite database now lives on a dedicated, non-NFS `/db` volume (`DB_PATH=/db/archivr.db`).
-
-If you are upgrading an existing deployment that had `LITESTREAM_REPLICA_URL` enabled and there is no database at `DB_PATH` yet, the container entrypoint performs a **one-time restore** from `LITESTREAM_REPLICA_URL` into `DB_PATH` before starting Archivr:
-
-- Once the database is restored and verified, remove `LITESTREAM_REPLICA_URL` (and any `AWS_*` credentials) from your environment.
-- If `DB_PATH` already exists, `LITESTREAM_REPLICA_URL` is ignored and Archivr starts normally without Litestream.
 
 ## Secrets in the database
 
