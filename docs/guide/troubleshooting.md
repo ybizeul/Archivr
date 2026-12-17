@@ -59,10 +59,6 @@ A request that is not `GET`, `HEAD` or `OPTIONS` is refused when the browser mar
 | `413 TOO_LARGE` | Over 100 MB, Archivr's limit. A reverse proxy with a smaller body limit also stops uploads: raise it to 100 MB. |
 | `415 UNSUPPORTED_TYPE` | Not PDF, PNG, JPEG, TIFF or WebP. HEIC is not supported. |
 
-## Archivr will not start with Litestream
-
-"no replica ... but archivr.db exists": seed the replica from the existing database before enabling replication. See [Backups](./backups#rules-to-follow).
-
 ## The log reports a file that nobody owns
 
 At startup Archivr repairs interrupted moves, and **reports and leaves alone** what it cannot fix: a file missing everywhere, two files claiming one number, or a file no row owns. Look at the paths in the error log and fix them by hand. See [Architecture](../architecture#interrupted-moves-and-the-startup-reconciler).

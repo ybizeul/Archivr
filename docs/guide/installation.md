@@ -5,7 +5,7 @@ The easiest way to run Archivr is the official image, `ghcr.io/ybizeul/archivr`.
 ## Run with Docker
 
 ```sh
-docker run -p 8080:8080 -v archivr-data:/data \
+docker run -p 8080:8080 -v archivr-data:/data -v archivr-db:/db \
   -e PUBLIC_URL=http://localhost:8080 -e INIT_PASSWORD=change-me \
   ghcr.io/ybizeul/archivr:latest
 ```
@@ -16,7 +16,7 @@ Open <http://localhost:8080> and sign in with `admin@archivr.local` and the pass
 While `INIT_PASSWORD` is set, it resets that account's password and role on **every** start. Remove it from the container's settings after your first sign-in.
 :::
 
-The `-v archivr-data:/data` volume holds everything: the database, your documents, the trash holding area, preview images and the watch folder. See [Files on disk](../files-on-disk).
+The `-v archivr-data:/data` volume holds your documents, the trash holding area, preview images and the watch folder. The `-v archivr-db:/db` volume holds the SQLite database (`archivr.db`) and **must not be an NFS volume** (SQLite WAL is unreliable on NFS). See [Files on disk](../files-on-disk).
 
 ## Run with Docker Compose
 
@@ -32,10 +32,12 @@ services:
       INIT_PASSWORD: change-me
     volumes:
       - archivr-data:/data
+      - archivr-db:/db
     restart: unless-stopped
 
 volumes:
   archivr-data:
+  archivr-db:
 ```
 
 ::: tip Set JWT_SECRET

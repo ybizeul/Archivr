@@ -72,6 +72,8 @@ spec:
         volumeMounts:
         - name: data
           mountPath: /data
+        - name: db
+          mountPath: /db
   volumeClaimTemplates:
   - metadata:
       name: data
@@ -80,6 +82,15 @@ spec:
       resources:
         requests:
           storage: 50Gi
+  - metadata:
+      name: db
+    spec:
+      # Must be local/block storage, NOT an NFS volume (SQLite WAL is unreliable on NFS).
+      # Set storageClassName to a non-NFS StorageClass if your cluster default is NFS.
+      accessModes: ["ReadWriteOnce"]
+      resources:
+        requests:
+          storage: 5Gi
 ---
 apiVersion: v1
 kind: Service

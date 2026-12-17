@@ -44,7 +44,8 @@ RUN apk add --no-cache \
       tesseract-ocr-data-eng tesseract-ocr-data-fra tesseract-ocr-data-deu tesseract-ocr-data-spa \
       tesseract-ocr-data-ita tesseract-ocr-data-por tesseract-ocr-data-nld tesseract-ocr-data-pol \
       poppler-utils \
- && adduser -D -h /data archivr
+ && adduser -D -h /data archivr \
+ && mkdir -p /db && chown archivr:archivr /db
 COPY --from=api /out/archivr /usr/local/bin/archivr
 COPY --chmod=755 deploy/docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 COPY deploy/docker/litestream.yml /etc/litestream.yml
@@ -52,7 +53,8 @@ COPY deploy/docker/litestream.yml /etc/litestream.yml
 USER archivr
 ENV LISTEN_ADDR=:8080 \
     DATA_DIR=/data \
+    DB_PATH=/db/archivr.db \
     WATCH_DIR=/data/ingest
-VOLUME ["/data"]
+VOLUME ["/data", "/db"]
 EXPOSE 8080
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

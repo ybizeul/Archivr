@@ -23,7 +23,7 @@ This page is for people who build, change or test Archivr. If you only want to r
 | `frontend/` | The React app (Vite). |
 | `docs/` | This documentation site (VitePress), including the architecture, data model and API notes, and the README screenshots. |
 | `deploy/` | Deployment examples, including Kubernetes. |
-| `Dockerfile` | The container image: Archivr, Tesseract, Poppler and Litestream. |
+| `Dockerfile` | The container image: Archivr, Tesseract and Poppler. |
 | `mise.toml` | Tool versions and the development tasks. |
 
 ## Running in development

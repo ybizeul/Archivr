@@ -29,7 +29,7 @@ Documents arrive from a scanner folder, by email, or by upload. Each one gets a 
 - **MCP server.** Connect an [AI client](./mcp) to browse, search and read your documents.
 - **Several users.** Local accounts, or single sign-on with any OpenID Connect provider.
 - **Plain files on disk.** See [Files on disk](../files-on-disk).
-- **Backups.** Optional continuous replication of the database with [Litestream](./backups).
+- **Backups.** Back up the database and the document tree with any tool. See [Backups](./backups).
 
 ## What it is made of
 
