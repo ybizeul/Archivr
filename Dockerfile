@@ -29,8 +29,8 @@ ARG TARGETARCH
 ARG LITESTREAM_VERSION=0.5.21
 RUN set -eux; \
     case "$TARGETARCH" in \
-      amd64) ls_arch=x86_64; ls_sha=4e1688865b0b3e064de9ca3c6b4145389c4835b05c416e584f034b9c3bf424f6 ;; \
-      arm64) ls_arch=arm64;  ls_sha=3d6161620c67fbaa040e17a3cc829216199ecb6b0e0773d77ea93b0c75230328 ;; \
+      amd64) ls_arch=x86_64; ls_sha=c6bf22d41d4d33a1b7bdcab72babba74f412d20b3404ac4079dd32902c914cb6 ;; \
+      arm64) ls_arch=arm64;  ls_sha=9633042e7586712b44412c8e4326175cb27ffd23f44696a2cea82100685be066 ;; \
       *) echo "unsupported architecture: $TARGETARCH" >&2; exit 1 ;; \
     esac; \
     wget -qO /tmp/litestream.tar.gz "https://github.com/benbjohnson/litestream/releases/download/v${LITESTREAM_VERSION}/litestream-${LITESTREAM_VERSION}-linux-${ls_arch}.tar.gz"; \
