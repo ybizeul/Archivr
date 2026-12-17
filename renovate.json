@@ -1,0 +1,63 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "schedule:weekly"
+  ],
+  "prConcurrentLimit": 5,
+  "packageRules": [
+    {
+      "description": "Group Go minor and patch updates",
+      "matchManagers": ["gomod"],
+      "matchFileNames": ["backend/**"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "go-dependencies"
+    },
+    {
+      "description": "Group frontend npm minor and patch updates",
+      "matchManagers": ["npm"],
+      "matchFileNames": ["frontend/**"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "frontend-dependencies"
+    },
+    {
+      "description": "Ignore TypeScript major updates until typescript-eslint declares TypeScript 7 support",
+      "matchManagers": ["npm"],
+      "matchFileNames": ["frontend/**"],
+      "matchPackageNames": ["typescript"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "Group docs npm minor and patch updates",
+      "matchManagers": ["npm"],
+      "matchFileNames": ["docs/**"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "docs-dependencies"
+    },
+    {
+      "description": "Ignore Vite major updates in docs until VitePress supports Vite 7+",
+      "matchManagers": ["npm"],
+      "matchFileNames": ["docs/**"],
+      "matchPackageNames": ["vite"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "Group GitHub Actions updates",
+      "matchManagers": ["github-actions"],
+      "groupName": "github-actions"
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Track pinned Litestream release in Dockerfile",
+      "managerFilePatterns": ["/^Dockerfile$/"],
+      "matchStrings": ["ARG LITESTREAM_VERSION=(?<currentValue>[^\\s]+)"],
+      "depNameTemplate": "benbjohnson/litestream",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.*)$"
+    }
+  ]
+}

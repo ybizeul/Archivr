@@ -63,7 +63,7 @@ cd frontend && npm run lint && npm run build
 mise run security                  # Go toolchain/deps + npm audit
 ```
 
-`.github/workflows/security.yml` runs these checks plus a Trivy container image scan on pushes to `main`, pull requests, and a weekly schedule. `.github/dependabot.yml` opens weekly update PRs for Go modules, npm packages, container base images, and GitHub Actions.
+`.github/workflows/security.yml` runs these checks plus a Trivy container image scan on pushes to `main`, pull requests, and a weekly schedule. `renovate.json` configures Renovate to open weekly update PRs for Go modules, npm packages, container base images, Litestream, and GitHub Actions.
 
 ## Building the image
 

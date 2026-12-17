@@ -27,20 +27,27 @@ interface FolderTreeProps {
 interface Node {
   folder: Folder
   children: Node[]
+  recursiveCount: number
 }
 
-function buildTree(folders: Folder[]): Node[] {
+function buildTree(folders: Folder[]): { tree: Node[]; recursiveCounts: Map<number, number> } {
   const byParent = new Map<number | null, Folder[]>()
   for (const f of folders) {
     const key = f.parent_id ?? null
     byParent.set(key, [...(byParent.get(key) ?? []), f])
   }
+  const recursiveCounts = new Map<number, number>()
   const make = (parent: number | null): Node[] =>
     (byParent.get(parent) ?? [])
       .slice()
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
-      .map((folder) => ({ folder, children: make(folder.id) }))
-  return make(null)
+      .map((folder) => {
+        const children = make(folder.id)
+        const recursiveCount = folder.document_count + children.reduce((sum, c) => sum + c.recursiveCount, 0)
+        recursiveCounts.set(folder.id, recursiveCount)
+        return { folder, children, recursiveCount }
+      })
+  return { tree: make(null), recursiveCounts }
 }
 
 /** The folder tree in the library. INBOX and Trash are system folders: they are shown but cannot be changed. Trash sits at the bottom, apart from the folders you file into. */
@@ -50,7 +57,10 @@ export function FolderTree({ selected, onSelect, favoritesSelected = false, onSe
   const allSelected = selected === undefined && !favoritesSelected
   const all = folders.data ?? []
   const trash = all.find(isTrash)
-  const tree = useMemo(() => buildTree((folders.data ?? []).filter((f) => !isTrash(f))), [folders.data])
+  const { tree, recursiveCounts } = useMemo(
+    () => buildTree((folders.data ?? []).filter((f) => !isTrash(f))),
+    [folders.data],
+  )
   const [creating, setCreating] = useState<{ parent?: number } | null>(null)
   const [renaming, setRenaming] = useState<Folder | null>(null)
   const [moving, setMoving] = useState<Folder | null>(null)
@@ -107,7 +117,7 @@ export function FolderTree({ selected, onSelect, favoritesSelected = false, onSe
               {folderName(f)}
             </Text>
             <Text component="span" size="xs" c="dimmed" className="ax-mono">
-              {f.document_count}
+              {node.recursiveCount}
             </Text>
           </UnstyledButton>
           {!f.is_system && (
@@ -209,7 +219,7 @@ export function FolderTree({ selected, onSelect, favoritesSelected = false, onSe
                 {folderLabel(f.path)}
               </Text>
               <Text component="span" size="xs" c="dimmed" className="ax-mono">
-                {f.document_count}
+                {recursiveCounts.get(f.id) ?? f.document_count}
               </Text>
             </UnstyledButton>
           </Group>

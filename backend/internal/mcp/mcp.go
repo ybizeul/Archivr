@@ -79,7 +79,7 @@ func Handler(d Deps) http.Handler {
 }
 
 func newServer(d Deps, user store.User, cache *mcp.SchemaCache) *mcp.Server {
-	srv := mcp.NewServer(&mcp.Implementation{Name: "archivr", Title: "Archivr", Version: "1.0.0"},
+	srv := mcp.NewServer(&mcp.Implementation{Name: "archivr", Title: "Archivr", Version: "1.1.0"},
 		&mcp.ServerOptions{Instructions: instructions, SchemaCache: cache})
 	t := &tools{Deps: d, user: user}
 	t.register(srv)
