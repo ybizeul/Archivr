@@ -50,8 +50,9 @@ The image is published to the GitHub container registry by the repository's `Con
 
 | Tag | Contents |
 | --- | --- |
-| `latest` | The most recent build from the default branch. It changes with every push. |
+| `latest` | The most recent build from the `main` branch, and the most recent release tag. |
 | `<tag>`, such as `v1.2.0` | The build for a release tag. Use it to stay on one version. |
+| `dev` | The most recent build from any other branch. It changes with every push to those branches. |
 
 For a server you do not want to change without warning, pin a release tag and update it deliberately. Back up first (see [Backups](./backups)).
 
