@@ -14,6 +14,10 @@ import (
 
 const minPasswordLen = 12
 
+func (s *server) adminInfo(w http.ResponseWriter, _ *http.Request, _ store.User) {
+	writeJSON(w, http.StatusOK, map[string]string{"version": s.Version})
+}
+
 // imapView is what admins see. The password is masked, never returned.
 type imapView struct {
 	Enabled     bool   `json:"enabled"`

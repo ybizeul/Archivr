@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './client'
 import type {
+  AdminInfo,
   ApiToken,
   AuthSettings,
   AutoFilingSettings,
@@ -64,6 +65,7 @@ export const keys = {
   types: ['types'] as const,
   correspondents: (q = '') => ['correspondents', q] as const,
   tags: (q = '') => ['tags', q] as const,
+  adminInfo: ['admin', 'info'] as const,
   adminAuth: ['admin', 'auth'] as const,
   adminIMAP: ['admin', 'imap'] as const,
   adminWatchFolders: ['admin', 'watch-folders'] as const,
@@ -409,6 +411,14 @@ export function useTagMutations() {
 }
 
 // Admin
+
+export function useAdminInfo() {
+  return useQuery({
+    queryKey: keys.adminInfo,
+    queryFn: () => api.get<AdminInfo>('/admin/info'),
+    staleTime: Infinity,
+  })
+}
 
 export function useAuthSettings() {
   return useQuery({ queryKey: keys.adminAuth, queryFn: () => api.get<AuthSettings>('/admin/settings/auth') })

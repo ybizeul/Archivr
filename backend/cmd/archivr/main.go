@@ -27,6 +27,9 @@ import (
 
 const ocrWorkers = 2
 
+// version is set at build time via -ldflags "-X main.version=..." (from git describe).
+var version = "dev"
+
 func main() {
 	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	slog.SetDefault(logger)
@@ -168,6 +171,7 @@ func run(log *slog.Logger) error {
 			Pdftoppm: engine.Pdftoppm,
 		},
 		WatchDir: cfg.WatchDir,
+		Version:  version,
 		Web:      webHandler(),
 		Log:      log,
 	})
@@ -195,7 +199,7 @@ func run(log *slog.Logger) error {
 
 	errCh := make(chan error, 1)
 	go func() {
-		log.Info("server starting", "addr", cfg.ListenAddr, "watch", cfg.WatchDir)
+		log.Info("server starting", "version", version, "addr", cfg.ListenAddr, "watch", cfg.WatchDir)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errCh <- err
 		}

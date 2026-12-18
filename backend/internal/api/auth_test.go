@@ -493,3 +493,45 @@ func TestOIDCStartWhenDisabledIsRejected(t *testing.T) {
 		t.Fatalf("status = %d", rec.Code)
 	}
 }
+
+func TestAdminInfo(t *testing.T) {
+	f := newFixture(t, func(d *Deps) { d.Version = "v1.2.3-4-gabcdef0" })
+
+	if rec := f.do(http.MethodGet, "/api/v1/admin/info", nil); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("unauthenticated status = %d, want 401", rec.Code)
+	}
+
+	readerCookie := sessionCookie(f.login(readerEmail, password))
+	if rec := f.do(http.MethodGet, "/api/v1/admin/info", nil, readerCookie); rec.Code != http.StatusForbidden {
+		t.Fatalf("non-admin status = %d, want 403", rec.Code)
+	}
+
+	adminCookie := sessionCookie(f.login(adminEmail, password))
+	rec := f.do(http.MethodGet, "/api/v1/admin/info", nil, adminCookie)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("admin status = %d, want 200", rec.Code)
+	}
+	var body struct {
+		Version string `json:"version"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if body.Version != "v1.2.3-4-gabcdef0" {
+		t.Fatalf("version = %q, want %q", body.Version, "v1.2.3-4-gabcdef0")
+	}
+
+	// Empty Version defaults to "dev".
+	fDefault := newFixture(t)
+	c := sessionCookie(fDefault.login(adminEmail, password))
+	rec = fDefault.do(http.MethodGet, "/api/v1/admin/info", nil, c)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("default status = %d, want 200", rec.Code)
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if body.Version != "dev" {
+		t.Fatalf("default version = %q, want %q", body.Version, "dev")
+	}
+}

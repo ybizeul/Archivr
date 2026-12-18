@@ -11,12 +11,13 @@ RUN npm run build
 
 # 2. Server: one static binary with the web app inside.
 FROM golang:1.27-alpine AS api
+ARG VERSION=dev
 WORKDIR /src/backend
 COPY backend/go.mod backend/go.sum ./
 RUN go mod download
 COPY backend/ ./
 COPY --from=web /src/frontend/dist/ ./cmd/archivr/dist/
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/archivr ./cmd/archivr
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /out/archivr ./cmd/archivr
 
 # 3. Runtime: the server plus the OCR tools it calls. Tesseract reads the western
 # languages below (English and French are on by default, the rest are ticked in

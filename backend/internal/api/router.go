@@ -57,6 +57,7 @@ type Deps struct {
 	Engine    ocr.Engine
 	Previews  *preview.Cache
 	WatchDir  string
+	Version   string       // build version (from git describe); defaults to "dev"
 	Web       http.Handler // the embedded single-page app; nil serves 404 outside /api
 	Log       *slog.Logger
 }
@@ -75,6 +76,9 @@ func NewRouter(d Deps) http.Handler {
 	}
 	if d.Log == nil {
 		d.Log = slog.Default()
+	}
+	if d.Version == "" {
+		d.Version = "dev"
 	}
 	if d.Shares == nil && d.Sessions != nil {
 		d.Shares = d.Sessions.Shares()
@@ -154,6 +158,7 @@ func NewRouter(d Deps) http.Handler {
 	}
 
 	// Admin: sign-in, mail, OCR, Paperless import, users.
+	mux.HandleFunc("GET /api/v1/admin/info", s.authed(true, s.adminInfo))
 	mux.HandleFunc("GET /api/v1/admin/settings/auth", s.authed(true, s.getAuthSettings))
 	mux.HandleFunc("PUT /api/v1/admin/settings/auth", s.authed(true, s.putAuthSettings))
 	mux.HandleFunc("GET /api/v1/admin/settings/imap", s.authed(true, s.getIMAPSettings))
