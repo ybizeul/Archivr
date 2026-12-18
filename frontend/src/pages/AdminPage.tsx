@@ -1,5 +1,6 @@
 import { Navigate, useSearchParams } from 'react-router-dom'
-import { Select, Stack, Tabs, Title, Text } from '@mantine/core'
+import { Group, Select, Stack, Tabs, Title, Text } from '@mantine/core'
+import { useAdminInfo } from '../api/queries'
 import { useAuth } from '../auth/context'
 import { AutoFilingSettingsPanel } from './admin/AutoFiling'
 import { CatalogSettings } from './admin/Catalog'
@@ -27,6 +28,7 @@ const TAB_LABELS: { value: TabKey; label: string }[] = [
 export function AdminPage() {
   const { user } = useAuth()
   const [params, setParams] = useSearchParams()
+  const info = useAdminInfo()
 
   if (user?.role !== 'admin') {
     return <Navigate to="/library" replace />
@@ -38,7 +40,14 @@ export function AdminPage() {
   return (
     <Stack gap="lg" p={{ base: 'sm', sm: 'xl' }} className="ax-admin">
       <div>
-        <Title order={2}>Admin</Title>
+        <Group gap="sm" align="baseline">
+          <Title order={2}>Admin</Title>
+          {info.data?.version ? (
+            <Text c="dimmed" size="xs" className="ax-mono">
+              {info.data.version}
+            </Text>
+          ) : null}
+        </Group>
         <Text c="dimmed" size="sm">
           Sign-in, mail and folder intake, text recognition, document types, Paperless import and accounts.
         </Text>

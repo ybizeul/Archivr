@@ -5,7 +5,7 @@ node = "latest"
 [tasks.back]
 description = "Run Go backend"
 dir = "backend"
-run = "set -a && source ../.env && set +a && go run ./cmd/archivr"
+run = 'set -a && source ../.env && set +a && go run -ldflags "-X main.version=$(git describe --tags --always --dirty)" ./cmd/archivr'
 
 [tasks.test]
 description = "Run backend tests"

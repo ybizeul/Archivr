@@ -267,3 +267,7 @@ export interface OCRSettings {
   missing_languages: string[]
   documents_missing_ocr: number
 }
+
+export interface AdminInfo {
+  version: string
+}
