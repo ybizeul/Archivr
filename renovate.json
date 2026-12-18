@@ -21,6 +21,13 @@
       "groupName": "frontend-dependencies"
     },
     {
+      "description": "postcss is pinned by an npm override in frontend/package.json. Renovate cannot install it directly (npm EOVERRIDE), so it breaks the frontend group. Bump the override by hand.",
+      "matchManagers": ["npm"],
+      "matchFileNames": ["frontend/**"],
+      "matchPackageNames": ["postcss"],
+      "enabled": false
+    },
+    {
       "description": "Ignore TypeScript major updates until typescript-eslint declares TypeScript 7 support",
       "matchManagers": ["npm"],
       "matchFileNames": ["frontend/**"],
