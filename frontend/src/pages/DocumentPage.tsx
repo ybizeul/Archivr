@@ -274,6 +274,7 @@ function DocumentView({ doc, libraryLocation }: { doc: DocumentDetail; libraryLo
             id={doc.id}
             mime={doc.mime}
             title={doc.title}
+            filename={doc.filename}
             rotation={doc.rotation}
           />
         </Box>

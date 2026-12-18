@@ -599,7 +599,7 @@ function Sheet({ doc, filed, stampRun }: { doc: Document; filed: boolean; stampR
   return (
     <Box className="ax-sheet" data-filed={filed || undefined}>
       <SheetBar id={doc.id} />
-      <DocViewer key={doc.id} id={doc.id} mime={doc.mime} title={doc.title} rotation={doc.rotation} />
+      <DocViewer key={doc.id} id={doc.id} mime={doc.mime} title={doc.title} filename={doc.filename} rotation={doc.rotation} />
       <Stamp run={stampRun} label={`Filed on ${filedDate()}`} />
     </Box>
   )

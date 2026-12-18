@@ -4,6 +4,7 @@ import { IconDownload } from '@tabler/icons-react'
 import { useSharedDocument } from '../api/queries'
 import { ApiError } from '../api/client'
 import { DocViewer } from '../components/DocViewer'
+import { useFileDownload, withDownload } from '../lib/download'
 import { formatBytes, formatDate, formatDateTime } from '../lib/format'
 
 /**
@@ -13,6 +14,12 @@ import { formatBytes, formatDate, formatDateTime } from '../lib/format'
 export function SharePage() {
   const { token } = useParams()
   const doc = useSharedDocument(token)
+  const base = `/api/v1/shares/${encodeURIComponent(token ?? '')}/file`
+  const downloadUrl = withDownload(base)
+  const { useShare, downloading, triggerShare } = useFileDownload(downloadUrl, {
+    filename: doc.data?.filename,
+    mime: doc.data?.mime,
+  })
 
   if (doc.isPending) {
     return (
@@ -37,7 +44,6 @@ export function SharePage() {
     )
   }
 
-  const base = `/api/v1/shares/${encodeURIComponent(token ?? '')}/file`
   const d = doc.data
   return (
     <Box className="ax-detail">
@@ -56,20 +62,33 @@ export function SharePage() {
           </Text>
         </Stack>
         <Tooltip label="Download">
-          <ActionIcon
-            component="a"
-            href={`${base}?download=1`}
-            size="lg"
-            aria-label="Download"
-            style={{ flexShrink: 0 }}
-          >
-            <IconDownload size={18} stroke={1.8} />
-          </ActionIcon>
+          {useShare ? (
+            <ActionIcon
+              type="button"
+              onClick={triggerShare}
+              loading={downloading}
+              size="lg"
+              aria-label="Download"
+              style={{ flexShrink: 0 }}
+            >
+              <IconDownload size={18} stroke={1.8} />
+            </ActionIcon>
+          ) : (
+            <ActionIcon
+              component="a"
+              href={downloadUrl}
+              size="lg"
+              aria-label="Download"
+              style={{ flexShrink: 0 }}
+            >
+              <IconDownload size={18} stroke={1.8} />
+            </ActionIcon>
+          )}
         </Tooltip>
       </Group>
 
       <Box className="ax-sheet ax-share-sheet">
-        <DocViewer src={base} mime={d.mime} title={d.title} rotation={d.rotation} readOnly />
+        <DocViewer src={base} mime={d.mime} title={d.title} filename={d.filename} rotation={d.rotation} readOnly />
       </Box>
     </Box>
   )
