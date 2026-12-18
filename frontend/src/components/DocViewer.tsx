@@ -4,6 +4,7 @@ import { useElementSize } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import { IconDownload, IconRotate, IconRotateClockwise, IconZoomIn, IconZoomOut } from '@tabler/icons-react'
 import { usePatchDocument } from '../api/queries'
+import { useFileDownload, withDownload } from '../lib/download'
 import { errorMessage } from '../lib/format'
 
 /** pdf.js is large, so it loads only when a PDF is shown. */
@@ -16,6 +17,8 @@ interface DocViewerProps {
   src?: string
   mime: string
   title: string
+  /** Stored filename, used when saving through the native Share Sheet on iOS PWAs. */
+  filename?: string
   /** Degrees clockwise, as stored on the document. */
   rotation?: number
   /** Turn the view only, without saving the rotation. Used where the viewer is not signed in. */
@@ -24,20 +27,16 @@ interface DocViewerProps {
 
 const normalise = (deg: number) => ((deg % 360) + 360) % 360
 
-/** Same file URL the viewer loads, asked for as an attachment so the browser saves it. */
-function withDownload(src: string): string {
-  const join = src.includes('?') ? '&' : '?'
-  return `${src}${join}download=1`
-}
-
 /**
  * Shows the stored file: PDFs drawn with pdf.js, images with a click-to-zoom.
  * Download sits on the left of the tool row. The rotate buttons turn the view and remember
  * the turn on the document. The file itself is never changed: rotation is only a hint for
  * how the browser draws it.
  */
-export function DocViewer({ id, src: srcProp, mime, title, rotation = 0, readOnly = false }: DocViewerProps) {
+export function DocViewer({ id, src: srcProp, mime, title, filename, rotation = 0, readOnly = false }: DocViewerProps) {
   const src = srcProp ?? `/api/v1/documents/${id}/file`
+  const downloadUrl = withDownload(src)
+  const { useShare, downloading, triggerShare } = useFileDownload(downloadUrl, { filename, mime })
   const isPdf = mime === 'application/pdf'
   const [zoomed, setZoomed] = useState(false)
   const [turn, setTurn] = useState(normalise(rotation))
@@ -63,15 +62,28 @@ export function DocViewer({ id, src: srcProp, mime, title, rotation = 0, readOnl
     <Box className="ax-viewer">
       <Group className="ax-viewer-tools" gap={6} justify="space-between" wrap="nowrap">
         <Tooltip label="Download">
-          <ActionIcon
-            component="a"
-            href={withDownload(src)}
-            variant="default"
-            size="lg"
-            aria-label="Download"
-          >
-            <IconDownload size={18} stroke={1.6} />
-          </ActionIcon>
+          {useShare ? (
+            <ActionIcon
+              type="button"
+              onClick={triggerShare}
+              loading={downloading}
+              variant="default"
+              size="lg"
+              aria-label="Download"
+            >
+              <IconDownload size={18} stroke={1.6} />
+            </ActionIcon>
+          ) : (
+            <ActionIcon
+              component="a"
+              href={downloadUrl}
+              variant="default"
+              size="lg"
+              aria-label="Download"
+            >
+              <IconDownload size={18} stroke={1.6} />
+            </ActionIcon>
+          )}
         </Tooltip>
         <Group gap={6} wrap="nowrap">
           <Tooltip label="Rotate left">
