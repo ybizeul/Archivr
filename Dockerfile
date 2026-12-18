@@ -38,6 +38,8 @@ RUN set -eux; \
     tar -xzf /tmp/litestream.tar.gz -C /usr/local/bin litestream; \
     rm /tmp/litestream.tar.gz
 
+RUN apk upgrade --no-cache
+
 RUN apk add --no-cache \
       ca-certificates tzdata \
       tesseract-ocr tesseract-ocr-data-osd \
