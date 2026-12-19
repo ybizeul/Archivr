@@ -52,6 +52,10 @@ Tags are free labels. They are unique without regard to case.
 - Delete a tag and it is removed from every document.
 - Renaming to a name that already exists is refused. Tags are not merged.
 
+## Stamps
+
+A stamp is an optional short label (up to 100 characters, such as `Paid` or `Approved`) shown overlaid on the first page of the document and on its thumbnail. You can set or clear it from the document page or while filing in the Inbox.
+
 ## Filters
 
 In the library you can narrow a list by:
