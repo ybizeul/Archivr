@@ -8,6 +8,9 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"image"
+	_ "image/jpeg"
+	_ "image/png"
 	"io"
 	"log/slog"
 	"mime"
@@ -22,6 +25,8 @@ import (
 	// Registers the character set decoders that go-message needs for non-UTF-8 mail.
 	_ "github.com/emersion/go-message/charset"
 	"github.com/emersion/go-message/mail"
+	_ "golang.org/x/image/tiff"
+	_ "golang.org/x/image/webp"
 
 	"github.com/archivr/backend/internal/store"
 )
@@ -31,6 +36,12 @@ const (
 	imapRetries     = 3
 	imapRetryWait   = 500 * time.Millisecond
 	idlePollWait    = time.Minute
+
+	// Small images in emails are almost always signature logos, social icons,
+	// banners or tracking pixels rather than documents. Images below either
+	// threshold are skipped during IMAP intake.
+	minEmailImageSide   = 200
+	minEmailImagePixels = 100_000
 )
 
 // IMAPPoller imports supported attachments from unread mail.
@@ -216,11 +227,16 @@ func (p *IMAPPoller) processMessage(ctx context.Context, raw []byte, sum *PollSu
 
 	var supported []attachment
 	for _, a := range atts {
-		if mime, _ := SniffMIME(a.Data); mime != "" {
-			supported = append(supported, a)
-		} else {
+		mimeType, _ := SniffMIME(a.Data)
+		if mimeType == "" {
 			sum.Unsupported++
+			continue
 		}
+		if isSmallImage(mimeType, a.Data) {
+			p.logger().Debug("imap skipped small image", "file", a.Filename, "bytes", len(a.Data))
+			continue
+		}
+		supported = append(supported, a)
 	}
 	if len(supported) == 0 {
 		return true, nil
@@ -259,6 +275,20 @@ func (p *IMAPPoller) processMessage(ctx context.Context, raw []byte, sum *PollSu
 		}
 	}
 	return true, nil
+}
+
+// isSmallImage reports whether data is an image too small to be a document,
+// such as an email signature logo, social icon, banner or tracking pixel.
+func isSmallImage(mimeType string, data []byte) bool {
+	if !strings.HasPrefix(mimeType, "image/") {
+		return false
+	}
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil {
+		return false
+	}
+	minSide := min(cfg.Width, cfg.Height)
+	return minSide < minEmailImageSide || int64(cfg.Width)*int64(cfg.Height) < minEmailImagePixels
 }
 
 // attachment is a file part of a message.
