@@ -1,11 +1,12 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Badge, Box, Button, Collapse, Group, Input, Pagination, Paper, SegmentedControl, Select, Stack, Table, Text, TextInput, Title, UnstyledButton, Switch, Loader } from '@mantine/core'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Badge, Box, Button, Checkbox, Collapse, Group, Input, Pagination, Paper, SegmentedControl, Select, Stack, Table, Text, TextInput, Title, UnstyledButton, Switch, Loader } from '@mantine/core'
 import { useDebouncedValue, useLocalStorage, useMediaQuery } from '@mantine/hooks'
 import { IconAdjustmentsHorizontal, IconChevronDown, IconChevronUp, IconCornerLeftUp, IconFolder, IconLayoutGrid, IconList, IconSearch } from '@tabler/icons-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useDocuments, useFolders, useTypes } from '../api/queries'
 import type { Document, Folder } from '../api/types'
 import { useAuth } from '../auth/context'
+import { BulkEditPanel } from '../components/BulkEditPanel'
 import { DateField } from '../components/DateField'
 import { EmptyTrashDialog } from '../components/EmptyTrashDialog'
 import { LibraryBrowser } from '../components/LibraryBrowser'
@@ -110,11 +111,45 @@ export function LibraryPage() {
   const folders = useFolders()
   const types = useTypes()
 
+  // Documents ticked in the current list/grid view.
+  const [checkedIds, setCheckedIds] = useState<Set<number>>(() => new Set())
+  // The last document whose box was clicked: the other end of a shift-click range.
+  const lastCheckedId = useRef(0)
+
   // Remember where the user is, so coming back from a document (or another section) lands here again.
   const search = params.toString()
+  const [seenSearch, setSeenSearch] = useState(search)
+  if (search !== seenSearch) {
+    setSeenSearch(search)
+    if (checkedIds.size > 0) setCheckedIds(new Set())
+  }
   useEffect(() => {
     rememberLibraryLocation(search ? `?${search}` : '')
   }, [search])
+
+  const items = docs.data?.items ?? []
+  const checkedItems = items.filter((d) => checkedIds.has(d.id))
+  // Shift-click ticks (or unticks) every document between the last one clicked and this one.
+  const setChecked = (id: number, on: boolean, range = false) => {
+    const from = items.findIndex((d) => d.id === lastCheckedId.current)
+    const to = items.findIndex((d) => d.id === id)
+    const ids =
+      range && from !== -1 && to !== -1
+        ? items.slice(Math.min(from, to), Math.max(from, to) + 1).map((d) => d.id)
+        : [id]
+    lastCheckedId.current = id
+    setCheckedIds((prev) => {
+      const next = new Set(prev)
+      for (const i of ids) {
+        if (on) next.add(i)
+        else next.delete(i)
+      }
+      return next
+    })
+  }
+  const setAllChecked = (on: boolean) => {
+    setCheckedIds(on ? new Set(items.map((d) => d.id)) : new Set())
+  }
 
   const currentFolder = folders.data?.find((f) => f.id === folder)
   // Emptying Trash is permanent, so only admins are offered it.
@@ -299,15 +334,21 @@ export function LibraryPage() {
           />
         )}
 
-        {!docs.isPending && (docs.data?.items.length ?? 0) > 0 && view === 'grid' ? (
-          <DocumentGrid items={docs.data?.items ?? []} showSnippet={q !== ''} onOpen={(id) => navigate(`/documents/${id}`)} />
+        {!docs.isPending && items.length > 0 && view === 'grid' ? (
+          <DocumentGrid
+            items={items}
+            showSnippet={q !== ''}
+            checkedIds={checkedIds}
+            onOpen={(id) => navigate(`/documents/${id}`)}
+            onCheck={setChecked}
+          />
         ) : (
           <Paper className="ax-table-sheet" p={0} withBorder>
             {docs.isPending ? (
               <Box p="lg">
                 <Loader size="sm" />
               </Box>
-            ) : docs.data?.items.length === 0 ? (
+            ) : items.length === 0 ? (
               <Box p="xl">
                 {favorites && !q && !type && !tag && !from && !to && !ocr ? (
                   <>
@@ -333,9 +374,22 @@ export function LibraryPage() {
                 )}
               </Box>
             ) : isMobile ? (
-              <DocumentCards items={docs.data?.items ?? []} showSnippet={q !== ''} onOpen={(id) => navigate(`/documents/${id}`)} />
+              <DocumentCards
+                items={items}
+                showSnippet={q !== ''}
+                checkedIds={checkedIds}
+                onOpen={(id) => navigate(`/documents/${id}`)}
+                onCheck={setChecked}
+              />
             ) : (
-              <DocumentTable items={docs.data?.items ?? []} showSnippet={q !== ''} onOpen={(id) => navigate(`/documents/${id}`)} />
+              <DocumentTable
+                items={items}
+                showSnippet={q !== ''}
+                checkedIds={checkedIds}
+                onOpen={(id) => navigate(`/documents/${id}`)}
+                onCheck={setChecked}
+                onCheckAll={setAllChecked}
+              />
             )}
           </Paper>
         )}
@@ -351,6 +405,12 @@ export function LibraryPage() {
           )}
         </Group>
       </Box>
+
+      {checkedItems.length > 0 && (
+        <Box className="ax-library-edit">
+          <BulkEditPanel items={checkedItems} onClearSelection={() => setCheckedIds(new Set())} />
+        </Box>
+      )}
     </Box>
   )
 }
@@ -404,16 +464,44 @@ function FolderGrid({
 function DocumentTable({
   items,
   showSnippet,
+  checkedIds,
   onOpen,
+  onCheck,
+  onCheckAll,
 }: {
   items: Document[]
   showSnippet: boolean
+  checkedIds: Set<number>
   onOpen: (id: number) => void
+  onCheck: (id: number, checked: boolean, range?: boolean) => void
+  onCheckAll: (checked: boolean) => void
 }) {
+  const checkedCount = items.filter((d) => checkedIds.has(d.id)).length
+  const anyChecked = checkedCount > 0
+  const allChecked = items.length > 0 && checkedCount === items.length
+
   return (
-    <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md" className="ax-doc-table" stickyHeader>
+    <Table
+      highlightOnHover
+      verticalSpacing="sm"
+      horizontalSpacing="md"
+      className="ax-doc-table"
+      data-any-checked={anyChecked || undefined}
+      stickyHeader
+    >
       <Table.Thead>
         <Table.Tr>
+          <Table.Th w={36}>
+            <Checkbox
+              className="ax-table-check"
+              size="xs"
+              checked={allChecked}
+              indeterminate={anyChecked && !allChecked}
+              data-checked={anyChecked || undefined}
+              onChange={(e) => onCheckAll(e.currentTarget.checked)}
+              aria-label="Select all documents on this page"
+            />
+          </Table.Th>
           <Table.Th>No.</Table.Th>
           <Table.Th>Title</Table.Th>
           <Table.Th>Date</Table.Th>
@@ -424,61 +512,75 @@ function DocumentTable({
         </Table.Tr>
       </Table.Thead>
       <Table.Tbody>
-        {items.map((d) => (
-          <Table.Tr
-            key={d.id}
-            onClick={() => onOpen(d.id)}
-            style={{ cursor: 'pointer' }}
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') onOpen(d.id)
-            }}
-          >
-            <Table.Td className="ax-mono">{accession(d.id)}</Table.Td>
-            <Table.Td maw={380}>
-              <Text size="sm" fw={600} truncate>
-                {d.title}
-              </Text>
-              {showSnippet && d.snippet && (
-                <Text size="xs" c="dimmed" lineClamp={2} className="ax-snippet">
-                  <Snippet text={d.snippet} />
+        {items.map((d) => {
+          const checked = checkedIds.has(d.id)
+          return (
+            <Table.Tr
+              key={d.id}
+              data-checked={checked || undefined}
+              onClick={() => onOpen(d.id)}
+              style={{ cursor: 'pointer' }}
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') onOpen(d.id)
+              }}
+            >
+              <Table.Td onClick={(e) => e.stopPropagation()} w={36}>
+                <Checkbox
+                  className="ax-table-check"
+                  size="xs"
+                  checked={checked}
+                  data-checked={checked || undefined}
+                  onChange={(e) => onCheck(d.id, e.currentTarget.checked, (e.nativeEvent as MouseEvent).shiftKey === true)}
+                  aria-label={`Select No. ${d.id}`}
+                />
+              </Table.Td>
+              <Table.Td className="ax-mono">{accession(d.id)}</Table.Td>
+              <Table.Td maw={380}>
+                <Text size="sm" fw={600} truncate>
+                  {d.title}
                 </Text>
-              )}
-            </Table.Td>
-            <Table.Td className="ax-mono">{formatDate(d.document_date)}</Table.Td>
-            <Table.Td>
-              {d.type ? (
-                <Group gap={6} wrap="nowrap">
-                  <span className="ax-type-dot" style={{ background: d.type.color }} aria-hidden="true" />
-                  <Text size="sm">{d.type.name}</Text>
+                {showSnippet && d.snippet && (
+                  <Text size="xs" c="dimmed" lineClamp={2} className="ax-snippet">
+                    <Snippet text={d.snippet} />
+                  </Text>
+                )}
+              </Table.Td>
+              <Table.Td className="ax-mono">{formatDate(d.document_date)}</Table.Td>
+              <Table.Td>
+                {d.type ? (
+                  <Group gap={6} wrap="nowrap">
+                    <span className="ax-type-dot" style={{ background: d.type.color }} aria-hidden="true" />
+                    <Text size="sm">{d.type.name}</Text>
+                  </Group>
+                ) : (
+                  <Text size="sm" c="dimmed">
+                    —
+                  </Text>
+                )}
+              </Table.Td>
+              <Table.Td>
+                <Text size="sm" truncate maw={200}>
+                  {folderLabel(d.folder.path)}
+                </Text>
+              </Table.Td>
+              <Table.Td>
+                <Group gap={4} wrap="nowrap">
+                  {d.tags.slice(0, 3).map((t) => (
+                    <Badge key={t} variant="light" color="gray" size="sm" radius="sm">
+                      {t}
+                    </Badge>
+                  ))}
                 </Group>
-              ) : (
-                <Text size="sm" c="dimmed">
-                  —
-                </Text>
-              )}
-            </Table.Td>
-            <Table.Td>
-              <Text size="sm" truncate maw={200}>
-                {folderLabel(d.folder.path)}
-              </Text>
-            </Table.Td>
-            <Table.Td>
-              <Group gap={4} wrap="nowrap">
-                {d.tags.slice(0, 3).map((t) => (
-                  <Badge key={t} variant="light" color="gray" size="sm" radius="sm">
-                    {t}
-                  </Badge>
-                ))}
-              </Group>
-            </Table.Td>
-            <Table.Td>
-              <Badge variant="outline" color={d.ocr_status === 'failed' ? 'oxide' : 'gray'} size="sm" radius="sm">
-                {OCR_LABEL[d.ocr_status]}
-              </Badge>
-            </Table.Td>
-          </Table.Tr>
-        ))}
+              </Table.Td>
+              <Table.Td>
+                <Badge variant="outline" color={d.ocr_status === 'failed' ? 'oxide' : 'gray'} size="sm" radius="sm">
+                  {OCR_LABEL[d.ocr_status]}
+                </Badge>
+              </Table.Td>
+            </Table.Tr>
+          )
+        })}
       </Table.Tbody>
     </Table>
   )
@@ -488,92 +590,32 @@ function DocumentTable({
 function DocumentCards({
   items,
   showSnippet,
+  checkedIds,
   onOpen,
+  onCheck,
 }: {
   items: Document[]
   showSnippet: boolean
+  checkedIds: Set<number>
   onOpen: (id: number) => void
+  onCheck: (id: number, checked: boolean, range?: boolean) => void
 }) {
+  const anyChecked = items.some((d) => checkedIds.has(d.id))
   return (
-    <Stack gap={0} className="ax-doc-cards" component="ul">
-      {items.map((d) => (
-        <li key={d.id}>
-          <UnstyledButton className="ax-doc-card" onClick={() => onOpen(d.id)} aria-label={`No. ${d.id}, ${d.title}`}>
-            <Group justify="space-between" gap="xs" wrap="nowrap">
-              <Text size="xs" className="ax-mono ax-accent">
-                {accession(d.id)}
-              </Text>
-              <Text size="xs" c="dimmed" className="ax-mono">
-                {formatDate(d.document_date)}
-              </Text>
-            </Group>
-            <Text size="sm" fw={600} lineClamp={2} className="ax-doc-card-title">
-              {d.title}
-            </Text>
-            {showSnippet && d.snippet && (
-              <Text size="xs" c="dimmed" lineClamp={2} className="ax-snippet">
-                <Snippet text={d.snippet} />
-              </Text>
-            )}
-            <Group gap={6} mt={4}>
-              {d.type && (
-                <Group gap={6} wrap="nowrap">
-                  <span className="ax-type-dot" style={{ background: d.type.color }} aria-hidden="true" />
-                  <Text size="xs">{d.type.name}</Text>
-                </Group>
-              )}
-              <Text size="xs" c="dimmed" className="ax-doc-card-folder">
-                {folderLabel(d.folder.path)}
-              </Text>
-            </Group>
-            <Group gap={4} mt={4}>
-              {d.tags.slice(0, 3).map((t) => (
-                <Badge key={t} variant="light" color="gray" size="sm" radius="sm">
-                  {t}
-                </Badge>
-              ))}
-              {(d.ocr_status === 'failed' || d.ocr_status === 'pending') && (
-                <Badge variant="outline" color={d.ocr_status === 'failed' ? 'oxide' : 'gray'} size="sm" radius="sm">
-                  {OCR_LABEL[d.ocr_status]}
-                </Badge>
-              )}
-            </Group>
-          </UnstyledButton>
-        </li>
-      ))}
-    </Stack>
-  )
-}
-
-/** The card view: a thumbnail of the first page above the document's metadata. */
-function DocumentGrid({
-  items,
-  showSnippet,
-  onOpen,
-}: {
-  items: Document[]
-  showSnippet: boolean
-  onOpen: (id: number) => void
-}) {
-  return (
-    <ul className="ax-doc-grid">
-      {items.map((d) => (
-        <li key={d.id}>
-          <UnstyledButton className="ax-doc-tile" onClick={() => onOpen(d.id)} aria-label={`No. ${d.id}, ${d.title}`}>
-            <div className="ax-doc-tile-thumb">
-              <img
-                // A new element for a new file: a failed load hides the old one for good.
-                key={d.sha256}
-                data-turn={d.rotation || undefined}
-                src={`/api/v1/documents/${d.id}/thumbnail?v=${d.sha256.slice(0, 12)}`}
-                alt=""
-                loading="lazy"
-                onError={(e) => {
-                  e.currentTarget.style.visibility = 'hidden'
-                }}
-              />
-            </div>
-            <div className="ax-doc-tile-body">
+    <Stack gap={0} className="ax-doc-cards" component="ul" data-any-checked={anyChecked || undefined}>
+      {items.map((d) => {
+        const checked = checkedIds.has(d.id)
+        return (
+          <li key={d.id} className="ax-doc-card-wrap" data-checked={checked || undefined}>
+            <Checkbox
+              className="ax-doc-card-check"
+              size="xs"
+              checked={checked}
+              data-checked={checked || undefined}
+              onChange={(e) => onCheck(d.id, e.currentTarget.checked, (e.nativeEvent as MouseEvent).shiftKey === true)}
+              aria-label={`Select No. ${d.id}`}
+            />
+            <UnstyledButton className="ax-doc-card" onClick={() => onOpen(d.id)} aria-label={`No. ${d.id}, ${d.title}`}>
               <Group justify="space-between" gap="xs" wrap="nowrap">
                 <Text size="xs" className="ax-mono ax-accent">
                   {accession(d.id)}
@@ -590,18 +632,18 @@ function DocumentGrid({
                   <Snippet text={d.snippet} />
                 </Text>
               )}
-              {d.type && (
-                <Group gap={6} wrap="nowrap">
-                  <span className="ax-type-dot" style={{ background: d.type.color }} aria-hidden="true" />
-                  <Text size="xs" truncate>
-                    {d.type.name}
-                  </Text>
-                </Group>
-              )}
-              <Text size="xs" c="dimmed" truncate>
-                {folderLabel(d.folder.path)}
-              </Text>
-              <Group gap={4}>
+              <Group gap={6} mt={4}>
+                {d.type && (
+                  <Group gap={6} wrap="nowrap">
+                    <span className="ax-type-dot" style={{ background: d.type.color }} aria-hidden="true" />
+                    <Text size="xs">{d.type.name}</Text>
+                  </Group>
+                )}
+                <Text size="xs" c="dimmed" className="ax-doc-card-folder">
+                  {folderLabel(d.folder.path)}
+                </Text>
+              </Group>
+              <Group gap={4} mt={4}>
                 {d.tags.slice(0, 3).map((t) => (
                   <Badge key={t} variant="light" color="gray" size="sm" radius="sm">
                     {t}
@@ -613,10 +655,102 @@ function DocumentGrid({
                   </Badge>
                 )}
               </Group>
-            </div>
-          </UnstyledButton>
-        </li>
-      ))}
+            </UnstyledButton>
+          </li>
+        )
+      })}
+    </Stack>
+  )
+}
+
+/** The card view: a thumbnail of the first page above the document's metadata. */
+function DocumentGrid({
+  items,
+  showSnippet,
+  checkedIds,
+  onOpen,
+  onCheck,
+}: {
+  items: Document[]
+  showSnippet: boolean
+  checkedIds: Set<number>
+  onOpen: (id: number) => void
+  onCheck: (id: number, checked: boolean, range?: boolean) => void
+}) {
+  const anyChecked = items.some((d) => checkedIds.has(d.id))
+  return (
+    <ul className="ax-doc-grid" data-any-checked={anyChecked || undefined}>
+      {items.map((d) => {
+        const checked = checkedIds.has(d.id)
+        return (
+          <li key={d.id} className="ax-doc-tile-wrap" data-checked={checked || undefined}>
+            <Checkbox
+              className="ax-doc-tile-check"
+              size="xs"
+              checked={checked}
+              data-checked={checked || undefined}
+              onChange={(e) => onCheck(d.id, e.currentTarget.checked, (e.nativeEvent as MouseEvent).shiftKey === true)}
+              aria-label={`Select No. ${d.id}`}
+            />
+            <UnstyledButton className="ax-doc-tile" onClick={() => onOpen(d.id)} aria-label={`No. ${d.id}, ${d.title}`}>
+              <div className="ax-doc-tile-thumb">
+                <img
+                  // A new element for a new file: a failed load hides the old one for good.
+                  key={d.sha256}
+                  data-turn={d.rotation || undefined}
+                  src={`/api/v1/documents/${d.id}/thumbnail?v=${d.sha256.slice(0, 12)}`}
+                  alt=""
+                  loading="lazy"
+                  onError={(e) => {
+                    e.currentTarget.style.visibility = 'hidden'
+                  }}
+                />
+              </div>
+              <div className="ax-doc-tile-body">
+                <Group justify="space-between" gap="xs" wrap="nowrap">
+                  <Text size="xs" className="ax-mono ax-accent">
+                    {accession(d.id)}
+                  </Text>
+                  <Text size="xs" c="dimmed" className="ax-mono">
+                    {formatDate(d.document_date)}
+                  </Text>
+                </Group>
+                <Text size="sm" fw={600} lineClamp={2} className="ax-doc-card-title">
+                  {d.title}
+                </Text>
+                {showSnippet && d.snippet && (
+                  <Text size="xs" c="dimmed" lineClamp={2} className="ax-snippet">
+                    <Snippet text={d.snippet} />
+                  </Text>
+                )}
+                {d.type && (
+                  <Group gap={6} wrap="nowrap">
+                    <span className="ax-type-dot" style={{ background: d.type.color }} aria-hidden="true" />
+                    <Text size="xs" truncate>
+                      {d.type.name}
+                    </Text>
+                  </Group>
+                )}
+                <Text size="xs" c="dimmed" truncate>
+                  {folderLabel(d.folder.path)}
+                </Text>
+                <Group gap={4}>
+                  {d.tags.slice(0, 3).map((t) => (
+                    <Badge key={t} variant="light" color="gray" size="sm" radius="sm">
+                      {t}
+                    </Badge>
+                  ))}
+                  {(d.ocr_status === 'failed' || d.ocr_status === 'pending') && (
+                    <Badge variant="outline" color={d.ocr_status === 'failed' ? 'oxide' : 'gray'} size="sm" radius="sm">
+                      {OCR_LABEL[d.ocr_status]}
+                    </Badge>
+                  )}
+                </Group>
+              </div>
+            </UnstyledButton>
+          </li>
+        )
+      })}
     </ul>
   )
 }
