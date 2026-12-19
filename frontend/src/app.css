@@ -1333,3 +1333,49 @@ html[data-mantine-color-scheme='dark'] .mantine-Button-root[data-variant='filled
     font-size: 16px !important;
   }
 }
+
+/* Mobile pull-to-refresh on the library document list. */
+.ax-ptr {
+  overscroll-behavior-y: contain;
+}
+
+.ax-ptr-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+  transition: height 200ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 200ms ease;
+}
+
+.ax-ptr-indicator.dragging {
+  transition: none;
+}
+
+.ax-ptr-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--ax-sheet);
+  border: 1px solid var(--ax-rule);
+  color: var(--ax-muted);
+  box-shadow: var(--ax-shadow);
+  transition: border-color 140ms ease, color 140ms ease, transform 140ms ease;
+}
+
+.ax-ptr-indicator.armed .ax-ptr-pill,
+.ax-ptr-indicator.refreshing .ax-ptr-pill {
+  border-color: var(--ax-accent);
+  color: var(--ax-accent);
+}
+
+.ax-ptr-indicator.armed .ax-ptr-pill {
+  transform: scale(1.03);
+}
+
+.ax-ptr-arrow {
+  flex-shrink: 0;
+  transition: transform 140ms ease;
+}
