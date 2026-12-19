@@ -4,6 +4,7 @@ import { useElementSize } from '@mantine/hooks'
 import * as pdfjs from 'pdfjs-dist'
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from 'pdfjs-dist'
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import { DocumentStamp } from './Stamp'
 
 pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
 
@@ -16,7 +17,7 @@ const factory = `${import.meta.env.BASE_URL}pdfjs/`
  * The turn is part of each page's viewport, so the canvas comes out already turned. Nothing is
  * rotated with CSS, so the scroll area keeps the screen's axes: wheel and trackpad pan as they do for images.
  */
-export function PdfStage({ src, title, turn }: { src: string; title: string; turn: number }) {
+export function PdfStage({ src, title, turn, stamp }: { src: string; title: string; turn: number; stamp?: string }) {
   const { ref, width: available } = useElementSize<HTMLDivElement>()
   const [pages, setPages] = useState<PDFPageProxy[] | null>(null)
   const [failed, setFailed] = useState(false)
@@ -63,6 +64,7 @@ export function PdfStage({ src, title, turn }: { src: string; title: string; tur
             page={page}
             width={available}
             turn={turn}
+            stamp={page.pageNumber === 1 ? stamp : undefined}
             label={`${title}, page ${page.pageNumber} of ${pages.length}`}
           />
         ))}
@@ -72,7 +74,7 @@ export function PdfStage({ src, title, turn }: { src: string; title: string; tur
 }
 
 /** One PDF page. It is drawn only when it is near the view, so long documents stay light. */
-function PdfPage({ page, width, turn, label }: { page: PDFPageProxy; width: number; turn: number; label: string }) {
+function PdfPage({ page, width, turn, stamp, label }: { page: PDFPageProxy; width: number; turn: number; stamp?: string; label: string }) {
   const holderRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [near, setNear] = useState(false)
@@ -114,7 +116,7 @@ function PdfPage({ page, width, turn, label }: { page: PDFPageProxy; width: numb
   }, [page, width, rotation, near])
 
   return (
-    <div ref={holderRef} style={{ width: shown.w, height: shown.h, margin: '12px auto 0' }}>
+    <div ref={holderRef} style={{ position: 'relative', width: shown.w, height: shown.h, margin: '12px auto 0' }}>
       <canvas
         ref={canvasRef}
         role="img"
@@ -127,6 +129,7 @@ function PdfPage({ page, width, turn, label }: { page: PDFPageProxy; width: numb
           boxShadow: '0 0 0 1px var(--ax-rule)',
         }}
       />
+      {stamp && <DocumentStamp label={stamp} />}
     </div>
   )
 }

@@ -14,7 +14,6 @@ import { NewFolder } from '../components/NewFolder'
 import { ReplaceFileButton } from '../components/ReplaceFileButton'
 import { ShareDialog } from '../components/ShareDialog'
 import { SheetBar } from '../components/SheetBar'
-import { DocumentStamp } from '../components/Stamp'
 import { TagsField } from '../components/TagsField'
 import { errorMessage, folderTitle, formatBytes, formatDate, formatDateTime, isTrash, OCR_LABEL, todayISO } from '../lib/format'
 import { useLibraryLocation } from '../lib/libraryLocation'
@@ -281,8 +280,8 @@ function DocumentView({ doc, libraryLocation }: { doc: DocumentDetail; libraryLo
             title={doc.title}
             filename={doc.filename}
             rotation={doc.rotation}
+            stamp={stamp}
           />
-          <DocumentStamp label={stamp} />
         </Box>
 
         <Stack gap="lg" className="ax-detail-side">

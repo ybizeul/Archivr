@@ -17,7 +17,7 @@ import type { Document, DocumentPatch } from '../api/types'
 import { DateField } from '../components/DateField'
 import { DocViewer } from '../components/DocViewer'
 import { SheetBar } from '../components/SheetBar'
-import { DocumentStamp, Stamp } from '../components/Stamp'
+import { Stamp } from '../components/Stamp'
 import { TagsField } from '../components/TagsField'
 import { UploadButton } from '../components/UploadButton'
 import { INBOX_ID } from '../lib/constants'
@@ -613,8 +613,15 @@ function Sheet({ doc, filed, stampRun }: { doc: Document; filed: boolean; stampR
   return (
     <Box className="ax-sheet" data-filed={filed || undefined}>
       <SheetBar id={doc.id} />
-      <DocViewer key={doc.id} id={doc.id} mime={doc.mime} title={doc.title} filename={doc.filename} rotation={doc.rotation} />
-      {!filed && <DocumentStamp label={doc.stamp} />}
+      <DocViewer
+        key={doc.id}
+        id={doc.id}
+        mime={doc.mime}
+        title={doc.title}
+        filename={doc.filename}
+        rotation={doc.rotation}
+        stamp={filed ? undefined : doc.stamp}
+      />
       <Stamp run={stampRun} label={`Filed on ${filedDate()}`} />
     </Box>
   )

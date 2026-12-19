@@ -28,6 +28,8 @@ export function DocumentStamp({ label }: { label: string }) {
       className="ax-stamp"
       aria-label={`Stamp: ${text}`}
       style={{
+        top: 20,
+        left: 20,
         opacity: 0.92,
         transform: 'rotate(-8deg) scale(1)',
       }}
