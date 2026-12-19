@@ -56,6 +56,7 @@ type UpdateInput struct {
 	Type          *string   `json:"type,omitempty" jsonschema:"document type name, created when new; empty string clears the type"`
 	Correspondent *string   `json:"correspondent,omitempty" jsonschema:"sender or counterparty, up to 200 characters; empty string clears it"`
 	Comment       *string   `json:"comment,omitempty" jsonschema:"optional comment, up to 2000 characters; empty string clears it"`
+	Stamp         *string   `json:"stamp,omitempty" jsonschema:"optional stamp displayed on the document, up to 100 characters; empty string clears it"`
 	Tags          *[]string `json:"tags,omitempty" jsonschema:"the complete new tag list; an empty list removes every tag"`
 	FolderID      *int64    `json:"folder_id,omitempty" jsonschema:"move the document to this folder; see list_folders"`
 	ValidUntil    *string   `json:"valid_until,omitempty" jsonschema:"last valid day, YYYY-MM-DD; the document moves to Trash after it; empty string clears it"`
@@ -98,12 +99,12 @@ func (t *tools) updateDocument(ctx context.Context, _ *mcp.CallToolRequest, in U
 		return nil, Doc{}, userError("id must be a positive number")
 	}
 	if in.Title == nil && in.DocumentDate == nil && in.Type == nil && in.Correspondent == nil &&
-		in.Comment == nil && in.Tags == nil && in.FolderID == nil && in.ValidUntil == nil {
-		return nil, Doc{}, userError("nothing to change: pass at least one of title, document_date, type, correspondent, comment, tags, folder_id or valid_until")
+		in.Comment == nil && in.Stamp == nil && in.Tags == nil && in.FolderID == nil && in.ValidUntil == nil {
+		return nil, Doc{}, userError("nothing to change: pass at least one of title, document_date, type, correspondent, comment, stamp, tags, folder_id or valid_until")
 	}
 	p := archive.Patch{
 		Title: in.Title, DocumentDate: in.DocumentDate, Type: in.Type, Correspondent: in.Correspondent,
-		Comment: in.Comment, FolderID: in.FolderID, ValidUntil: in.ValidUntil,
+		Comment: in.Comment, Stamp: in.Stamp, FolderID: in.FolderID, ValidUntil: in.ValidUntil,
 	}
 	if in.Tags != nil {
 		tags, err := cleanTags(*in.Tags)

@@ -88,6 +88,7 @@ type Doc struct {
 	TypeID        *int64   `json:"type_id"`
 	Correspondent string   `json:"correspondent" jsonschema:"sender or counterparty, empty when none"`
 	Comment       string   `json:"comment" jsonschema:"optional comment on the document, empty when none"`
+	Stamp         string   `json:"stamp" jsonschema:"optional stamp displayed on the document, empty when none"`
 	FolderID      int64    `json:"folder_id"`
 	FolderPath    string   `json:"folder_path"`
 	Tags          []string `json:"tags"`
@@ -104,7 +105,7 @@ type Doc struct {
 func toDoc(d store.Document) Doc {
 	out := Doc{
 		ID: d.ID, Title: d.Title, DocumentDate: d.DocumentDate, CreatedAt: d.CreatedAt, UpdatedAt: d.UpdatedAt,
-		TypeID: d.TypeID, Correspondent: d.Correspondent, Comment: d.Comment, FolderID: d.FolderID, FolderPath: d.Folder.Path,
+		TypeID: d.TypeID, Correspondent: d.Correspondent, Comment: d.Comment, Stamp: d.Stamp, FolderID: d.FolderID, FolderPath: d.Folder.Path,
 		Tags: nonNil(d.Tags), Filename: d.Filename, Mime: d.Mime, Size: d.Size, OCRStatus: d.OCRStatus,
 		ValidUntil: d.ValidUntil, Source: d.Source, Favorite: d.Favorite, Snippet: markSnippet(d.Snippet),
 	}

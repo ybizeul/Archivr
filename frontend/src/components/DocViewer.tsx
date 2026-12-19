@@ -6,6 +6,7 @@ import { IconDownload, IconRotate, IconRotateClockwise, IconZoomIn, IconZoomOut 
 import { usePatchDocument } from '../api/queries'
 import { useFileDownload, withDownload } from '../lib/download'
 import { errorMessage } from '../lib/format'
+import { DocumentStamp } from './Stamp'
 
 /** pdf.js is large, so it loads only when a PDF is shown. */
 const PdfStage = lazy(() => import('./PdfStage').then((m) => ({ default: m.PdfStage })))
@@ -21,6 +22,8 @@ interface DocViewerProps {
   filename?: string
   /** Degrees clockwise, as stored on the document. */
   rotation?: number
+  /** Optional stamp text overlaid on the document, scrolling with it. */
+  stamp?: string
   /** Turn the view only, without saving the rotation. Used where the viewer is not signed in. */
   readOnly?: boolean
 }
@@ -33,7 +36,7 @@ const normalise = (deg: number) => ((deg % 360) + 360) % 360
  * the turn on the document. The file itself is never changed: rotation is only a hint for
  * how the browser draws it.
  */
-export function DocViewer({ id, src: srcProp, mime, title, filename, rotation = 0, readOnly = false }: DocViewerProps) {
+export function DocViewer({ id, src: srcProp, mime, title, filename, rotation = 0, stamp, readOnly = false }: DocViewerProps) {
   const src = srcProp ?? `/api/v1/documents/${id}/file`
   const downloadUrl = withDownload(src)
   const { useShare, downloading, triggerShare } = useFileDownload(downloadUrl, { filename, mime })
@@ -112,10 +115,10 @@ export function DocViewer({ id, src: srcProp, mime, title, filename, rotation = 
       </Group>
       {isPdf ? (
         <Suspense fallback={<Loader size="sm" m={12} />}>
-          <PdfStage src={src} title={id === undefined ? title : `Document ${id}: ${title}`} turn={turn} />
+          <PdfStage src={src} title={id === undefined ? title : `Document ${id}: ${title}`} turn={turn} stamp={stamp} />
         </Suspense>
       ) : (
-        <ImageStage src={src} title={title} turn={turn} zoomed={zoomed} onToggleZoom={() => setZoomed((z) => !z)} />
+        <ImageStage src={src} title={title} turn={turn} stamp={stamp} zoomed={zoomed} onToggleZoom={() => setZoomed((z) => !z)} />
       )}
     </Box>
   )
@@ -129,12 +132,14 @@ function ImageStage({
   src,
   title,
   turn,
+  stamp,
   zoomed,
   onToggleZoom,
 }: {
   src: string
   title: string
   turn: number
+  stamp?: string
   zoomed: boolean
   onToggleZoom: () => void
 }) {
@@ -151,7 +156,7 @@ function ImageStage({
     const scale = shown / naturalShown
     const w = natural.w * scale
     const h = natural.h * scale
-    box = { position: 'relative', width: sideways ? h : w, height: sideways ? w : h, margin: '0 auto' }
+    box = { position: 'relative', overflow: 'hidden', width: sideways ? h : w, height: sideways ? w : h, margin: '0 auto' }
     img = {
       position: 'absolute',
       top: '50%',
@@ -166,7 +171,7 @@ function ImageStage({
   return (
     <Box className="ax-viewer-image">
       <div ref={ref}>
-        <div style={box}>
+        <div style={box ?? { position: 'relative' }}>
           <img
             src={src}
             alt={title}
@@ -175,6 +180,7 @@ function ImageStage({
             onLoad={(e) => setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
             onClick={onToggleZoom}
           />
+          {stamp && <DocumentStamp label={stamp} />}
         </div>
       </div>
     </Box>

@@ -430,6 +430,7 @@ html[data-mantine-color-scheme='dark'] .mantine-Button-root[data-variant='filled
 }
 
 .ax-thumb {
+  position: relative;
   height: 44px;
   overflow: hidden;
   background: var(--ax-mist);

@@ -932,3 +932,49 @@ func TestDocumentCommentAndSearch(t *testing.T) {
 		t.Fatalf("long comment status = %d, want 400", rec.Code)
 	}
 }
+
+func TestDocumentStamp(t *testing.T) {
+	f := newFixture(t)
+	cookie := adminCookie(t, f)
+
+	var doc struct {
+		ID    int64  `json:"id"`
+		Stamp string `json:"stamp"`
+	}
+	rec := f.upload(cookie, "Invoice.pdf", pdfData("invoice"), "")
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("upload status = %d body %s", rec.Code, rec.Body.String())
+	}
+	decodeInto(t, rec, &doc)
+	if doc.Stamp != "" {
+		t.Fatalf("initial stamp = %q, want empty", doc.Stamp)
+	}
+
+	path := fmt.Sprintf("/api/v1/documents/%d", doc.ID)
+	rec = f.do(http.MethodPatch, path, map[string]any{
+		"stamp": "  Paid  on\t2026-12-19  ",
+	}, cookie)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("patch status = %d body %s", rec.Code, rec.Body.String())
+	}
+	decodeInto(t, rec, &doc)
+	if doc.Stamp != "Paid on 2026-12-19" {
+		t.Fatalf("patched stamp = %q, want normalized stamp", doc.Stamp)
+	}
+
+	// Clearing the stamp works.
+	rec = f.do(http.MethodPatch, path, map[string]any{"stamp": ""}, cookie)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("clear stamp status = %d body %s", rec.Code, rec.Body.String())
+	}
+	decodeInto(t, rec, &doc)
+	if doc.Stamp != "" {
+		t.Fatalf("cleared stamp = %q, want empty", doc.Stamp)
+	}
+
+	// Overly long stamp is rejected.
+	rec = f.do(http.MethodPatch, path, map[string]any{"stamp": strings.Repeat("a", 101)}, cookie)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("long stamp status = %d, want 400", rec.Code)
+	}
+}

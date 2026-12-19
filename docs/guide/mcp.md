@@ -10,7 +10,7 @@ Archivr includes a [Model Context Protocol](https://modelcontextprotocol.io) (MC
 | List and search documents | Replace a file |
 | Read a document with its metadata and text | Delete anything |
 | Fetch the original file (up to 10 MB) | Change a document's file or text |
-| Edit title, date, type, correspondent, tags, folder and expiry | Manage users, settings or tokens |
+| Edit title, date, type, correspondent, stamp, tags, folder and expiry | Manage users, settings or tokens |
 
 It sees and changes only what **its owner** can. Private folders of other users do not exist for it, and admins get no exception.
 
@@ -64,7 +64,7 @@ The first six are read-only. The last three change metadata.
 | `get_document` | Returns the metadata and the text. Long texts are paged with `offset` and `max_chars`. |
 | `get_document_file` | Returns the original file, as an image or as an embedded PDF. |
 | `list_catalog` | Lists types, correspondents and tags with their document counts, to find values for filters. |
-| `update_document` | Edits title, date, type, correspondent, tags, folder or expiry. Fields left out stay as they are. |
+| `update_document` | Edits title, date, type, correspondent, stamp, tags, folder or expiry. Fields left out stay as they are. |
 | `add_document_tags` | Adds tags and keeps the others. |
 | `remove_document_tags` | Removes tags, matched without regard to case. |
 

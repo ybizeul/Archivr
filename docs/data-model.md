@@ -30,6 +30,7 @@ One row per archived file.
 | `document_date` | `YYYY-MM-DD`, or `NULL` until someone sets it. A check constraint enforces the format. |
 | `type_id` | Optional. `ON DELETE RESTRICT`: a type in use cannot be removed. |
 | `correspondent_id` | Who the document is from or to. Optional, `ON DELETE RESTRICT`: see `correspondents`. Searchable: its name is indexed with the tags. |
+| `stamp` | Optional short label (up to 100 characters) overlaid on the document and its thumbnail. Empty string when unset. |
 | `folder_id` | Where the file lives. Required. |
 | `filename` | Name on disk, relative to its folder: `<ID> - <title>.<ext>`. |
 | `mime` | From content sniffing, not from the file name. |
