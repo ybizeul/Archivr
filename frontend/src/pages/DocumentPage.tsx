@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Alert, Anchor, Autocomplete, Badge, Box, Button, CopyButton, Group, Input, Loader, ScrollArea, Select, Stack, Text, TextInput, Title, ActionIcon, Tooltip } from '@mantine/core'
+import { Alert, Anchor, Autocomplete, Badge, Box, Button, CopyButton, Group, Input, Loader, ScrollArea, Select, Stack, Text, Textarea, TextInput, Title, ActionIcon, Tooltip } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import { IconArrowLeft, IconChevronLeft, IconChevronRight, IconCopy, IconCheck, IconShare, IconBookmark, IconBookmarkFilled, IconTrash } from '@tabler/icons-react'
@@ -142,6 +142,7 @@ function DocumentView({ doc, libraryLocation }: { doc: DocumentDetail; libraryLo
   const [date, setDate] = useState(doc.document_date ?? '')
   const [typeName, setTypeName] = useState(doc.type?.name ?? '')
   const [correspondent, setCorrespondent] = useState(doc.correspondent)
+  const [comment, setComment] = useState(doc.comment)
   const [tagList, setTagList] = useState<string[]>(doc.tags)
   const [validUntil, setValidUntil] = useState(doc.valid_until ?? '')
   const [folderId, setFolderId] = useState<string>(String(doc.folder_id))
@@ -163,6 +164,7 @@ function DocumentView({ doc, libraryLocation }: { doc: DocumentDetail; libraryLo
           document_date: date,
           type: typeName.trim(),
           correspondent: correspondent.trim(),
+          comment: comment.trim(),
           tags: tagList,
           folder_id: Number(folderId),
           // Left out when unchanged, so taking an expired document out of Trash clears its date on the server.
@@ -357,6 +359,16 @@ function DocumentView({ doc, libraryLocation }: { doc: DocumentDetail; libraryLo
                 onChange={setTagList}
                 clearable
                 placeholder="Add a tag"
+              />
+              <Textarea
+                label="Comment"
+                value={comment}
+                onChange={(e) => setComment(e.currentTarget.value)}
+                maxLength={2000}
+                autosize
+                minRows={2}
+                maxRows={6}
+                placeholder="Add a comment"
               />
               <Group align="flex-end" gap="xs" wrap="nowrap">
                 <Select

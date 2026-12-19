@@ -47,12 +47,12 @@ func (t *tools) register(srv *mcp.Server) {
 	}, t.listDocuments)
 	mcp.AddTool(srv, &mcp.Tool{
 		Name:        "search_documents",
-		Description: "Search titles, OCR text, tags, correspondents and types, or a document number. Words are combined with AND and match as prefixes; accents and case are ignored. A query that is only a document number (10043, No. 10043 or #10043) returns that document first, then any document that mentions the number. Results are ranked by relevance and carry a snippet with the matching words in **bold**. Takes the same filters as list_documents. Trash is left out unless it is the chosen folder.",
+		Description: "Search titles, OCR text, comments, tags, correspondents and types, or a document number. Words are combined with AND and match as prefixes; accents and case are ignored. A query that is only a document number (10043, No. 10043 or #10043) returns that document first, then any document that mentions the number. Results are ranked by relevance and carry a snippet with the matching words in **bold**. Takes the same filters as list_documents. Trash is left out unless it is the chosen folder.",
 		Annotations: readOnly("Search documents"),
 	}, t.searchDocuments)
 	mcp.AddTool(srv, &mcp.Tool{
 		Name:        "get_document",
-		Description: "Read one document: its metadata (title, date, type, correspondent, tags, folder, file details, OCR status, expiry) and its extracted text. Long texts are paged: pass offset and max_chars, and continue from next_offset while truncated is true.",
+		Description: "Read one document: its metadata (title, date, type, correspondent, comment, tags, folder, file details, OCR status, expiry) and its extracted text. Long texts are paged: pass offset and max_chars, and continue from next_offset while truncated is true.",
 		Annotations: readOnly("Get document"),
 	}, t.getDocument)
 	mcp.AddTool(srv, &mcp.Tool{
@@ -87,6 +87,7 @@ type Doc struct {
 	Type          string   `json:"type" jsonschema:"document type name, empty when none"`
 	TypeID        *int64   `json:"type_id"`
 	Correspondent string   `json:"correspondent" jsonschema:"sender or counterparty, empty when none"`
+	Comment       string   `json:"comment" jsonschema:"optional comment on the document, empty when none"`
 	FolderID      int64    `json:"folder_id"`
 	FolderPath    string   `json:"folder_path"`
 	Tags          []string `json:"tags"`
@@ -103,7 +104,7 @@ type Doc struct {
 func toDoc(d store.Document) Doc {
 	out := Doc{
 		ID: d.ID, Title: d.Title, DocumentDate: d.DocumentDate, CreatedAt: d.CreatedAt, UpdatedAt: d.UpdatedAt,
-		TypeID: d.TypeID, Correspondent: d.Correspondent, FolderID: d.FolderID, FolderPath: d.Folder.Path,
+		TypeID: d.TypeID, Correspondent: d.Correspondent, Comment: d.Comment, FolderID: d.FolderID, FolderPath: d.Folder.Path,
 		Tags: nonNil(d.Tags), Filename: d.Filename, Mime: d.Mime, Size: d.Size, OCRStatus: d.OCRStatus,
 		ValidUntil: d.ValidUntil, Source: d.Source, Favorite: d.Favorite, Snippet: markSnippet(d.Snippet),
 	}

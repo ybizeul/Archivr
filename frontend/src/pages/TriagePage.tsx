@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ActionIcon, Autocomplete, Box, Button, Checkbox, Chip, Group, Input, Loader, Modal, ScrollArea, Select, Stack, Text, TextInput, Title, Tooltip, UnstyledButton } from '@mantine/core'
+import { ActionIcon, Autocomplete, Box, Button, Checkbox, Chip, Group, Input, Loader, Modal, ScrollArea, Select, Stack, Text, Textarea, TextInput, Title, Tooltip, UnstyledButton } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import { IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp } from '@tabler/icons-react'
@@ -279,6 +279,7 @@ export function TriagePage() {
       if (changes.validUntil !== undefined) body.valid_until = changes.validUntil
       if (changes.type) body.type = changes.type
       if (changes.correspondent) body.correspondent = changes.correspondent
+      if (changes.comment !== undefined) body.comment = changes.comment
       if (changes.clearTags) body.tags = []
       else if (changes.addTags.length > 0) body.tags = [...new Set([...d.tags, ...changes.addTags])]
       try {
@@ -304,6 +305,7 @@ export function TriagePage() {
       document_date: values.date,
       type: values.type,
       correspondent: values.correspondent,
+      comment: values.comment,
       tags: values.tags,
       // Sent only when changed, so an expired document taken out of Trash keeps its date unless it is edited here.
       valid_until: values.validUntil !== (viewDoc.valid_until ?? '') ? values.validUntil : undefined,
@@ -385,6 +387,11 @@ export function TriagePage() {
             {bulkValues.correspondent && (
               <Text size="sm">
                 <b>Correspondent:</b> {bulkValues.correspondent}
+              </Text>
+            )}
+            {bulkValues.comment !== undefined && (
+              <Text size="sm">
+                <b>Comment:</b> {bulkValues.comment || 'cleared'}
               </Text>
             )}
             {bulkValues.clearTags && (
@@ -759,6 +766,7 @@ interface FilingValues {
   validUntil: string
   type: string
   correspondent: string
+  comment: string
   tags: string[]
   folderId: number | null
 }
@@ -771,6 +779,7 @@ interface BulkChanges {
   validUntil?: string
   type?: string
   correspondent?: string
+  comment?: string
   addTags: string[]
   /** The tags field was emptied on the card, so every document loses all of its tags. */
   clearTags: boolean
@@ -810,6 +819,7 @@ function FilingCard({
   const [validUntil, setValidUntil] = useState(doc.valid_until ?? '')
   const [typeName, setTypeName] = useState(doc.type?.name ?? '')
   const [correspondent, setCorrespondent] = useState(doc.correspondent)
+  const [comment, setComment] = useState(doc.comment)
   const [tags, setTags] = useState<string[]>(doc.tags)
   const [folderId, setFolderId] = useState<string | null>(doc.folder_id !== INBOX_ID ? String(doc.folder_id) : null)
   const [attempted, setAttempted] = useState(false)
@@ -823,6 +833,7 @@ function FilingCard({
     validUntil,
     type: typeName.trim(),
     correspondent: correspondent.trim(),
+    comment: comment.trim(),
     tags,
     folderId: folderId ? Number(folderId) : null,
   })
@@ -846,6 +857,7 @@ function FilingCard({
       validUntil: v.validUntil !== (doc.valid_until ?? '') ? v.validUntil : undefined,
       type: v.type !== (doc.type?.name ?? '') ? v.type : undefined,
       correspondent: v.correspondent !== doc.correspondent ? v.correspondent : undefined,
+      comment: v.comment !== doc.comment ? v.comment : undefined,
       // Tags already on the viewed document are not pushed to the others; only the newly added ones are.
       addTags: v.tags.filter((t) => !doc.tags.includes(t)),
       // Emptying a field that had tags is an explicit change: it removes the tags from every document.
@@ -990,6 +1002,19 @@ function FilingCard({
         size="sm"
         placeholder="Add a tag"
         clearable
+      />
+
+      <Textarea
+        label="Comment"
+        value={comment}
+        onChange={(e) => setComment(e.currentTarget.value)}
+        disabled={disabled}
+        size="sm"
+        maxLength={2000}
+        autosize
+        minRows={2}
+        maxRows={6}
+        placeholder="Add a comment"
       />
 
       <div>
