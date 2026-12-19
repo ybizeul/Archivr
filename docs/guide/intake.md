@@ -47,7 +47,7 @@ The main watch folder is required and always files into the Inbox. In **Admin â†
 Configure mail intake in **Admin** after the first start: host, port, TLS mode, user, password, mailbox and poll interval. Use **Test connection** to check the settings, and the mailbox list to pick the folder to watch.
 
 - Only **unread** messages are read.
-- Attachments with a real file name are imported.
+- Attachments with a real file name are imported. Small images (such as signature logos and icons) are skipped.
 - The message is marked read after its attachments are handled.
 - Connections retry on transient errors, with backoff.
 

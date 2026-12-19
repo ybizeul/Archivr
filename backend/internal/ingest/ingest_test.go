@@ -5,6 +5,9 @@ import (
 	"context"
 	"encoding/base64"
 	"fmt"
+	"image"
+	"image/jpeg"
+	"image/png"
 	"io"
 	"log/slog"
 	"os"
@@ -300,6 +303,131 @@ func TestIMAPMessageImportsAttachmentsOnceAndMarksHandled(t *testing.T) {
 	}
 	if n := inboxCount(t, f.st); n != 1 {
 		t.Fatalf("inbox = %d after re-poll, want 1", n)
+	}
+}
+
+func makePNG(t *testing.T, w, h int) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, image.NewRGBA(image.Rect(0, 0, w, h))); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+func makeJPEG(t *testing.T, w, h int) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, image.NewRGBA(image.Rect(0, 0, w, h)), nil); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+func TestIMAPSkipsSmallSignatureImages(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	p := &IMAPPoller{Importer: f.importer, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+
+	icon := base64.StdEncoding.EncodeToString(makePNG(t, 32, 32))
+	banner := base64.StdEncoding.EncodeToString(makePNG(t, 600, 100))
+	logo := base64.StdEncoding.EncodeToString(makeJPEG(t, 250, 250))
+	receipt := base64.StdEncoding.EncodeToString(makePNG(t, 600, 800))
+	invPDF := base64.StdEncoding.EncodeToString(pdf("invoice"))
+
+	raw := []byte(strings.Join([]string{
+		"From: billing@example.org",
+		"To: archive@example.org",
+		"Subject: Monthly invoice",
+		"Message-ID: <sig-test-1@example.org>",
+		"Date: Wed, 14 Oct 2026 09:30:00 +0200",
+		"MIME-Version: 1.0",
+		`Content-Type: multipart/mixed; boundary="SIG"`,
+		"",
+		"--SIG",
+		`Content-Type: image/png; name="image001.png"`,
+		`Content-Disposition: inline; filename="image001.png"`,
+		"Content-ID: <icon@example.org>",
+		"Content-Transfer-Encoding: base64",
+		"",
+		icon,
+		"--SIG",
+		`Content-Type: image/png; name="banner.png"`,
+		`Content-Disposition: inline; filename="banner.png"`,
+		"Content-Transfer-Encoding: base64",
+		"",
+		banner,
+		"--SIG",
+		`Content-Type: image/jpeg; name="logo.jpg"`,
+		`Content-Disposition: attachment; filename="logo.jpg"`,
+		"Content-Transfer-Encoding: base64",
+		"",
+		logo,
+		"--SIG",
+		`Content-Type: image/png; name="receipt.png"`,
+		`Content-Disposition: attachment; filename="receipt.png"`,
+		"Content-Transfer-Encoding: base64",
+		"",
+		receipt,
+		"--SIG",
+		`Content-Type: application/pdf; name="invoice.pdf"`,
+		`Content-Disposition: attachment; filename="invoice.pdf"`,
+		"Content-Transfer-Encoding: base64",
+		"",
+		invPDF,
+		"--SIG--",
+		"",
+	}, "\r\n"))
+
+	var sum PollSummary
+	handled, err := p.processMessage(ctx, raw, &sum)
+	if err != nil || !handled {
+		t.Fatalf("handled=%v err=%v", handled, err)
+	}
+	if sum.Imported != 2 || sum.Unsupported != 0 {
+		t.Fatalf("summary = %+v, want 2 imported (receipt + invoice) and 0 unsupported", sum)
+	}
+	if n := inboxCount(t, f.st); n != 2 {
+		t.Fatalf("inbox = %d, want 2", n)
+	}
+
+	// A message with one PDF and a signature logo should keep the clean subject as title.
+	rawSingle := []byte(strings.Join([]string{
+		"From: billing@example.org",
+		"To: archive@example.org",
+		"Subject: Clean title",
+		"Message-ID: <sig-test-2@example.org>",
+		"Date: Wed, 14 Oct 2026 09:30:00 +0200",
+		"MIME-Version: 1.0",
+		`Content-Type: multipart/mixed; boundary="SIG2"`,
+		"",
+		"--SIG2",
+		`Content-Type: image/png; name="sig.png"`,
+		`Content-Disposition: inline; filename="sig.png"`,
+		"Content-Transfer-Encoding: base64",
+		"",
+		icon,
+		"--SIG2",
+		`Content-Type: application/pdf; name="doc.pdf"`,
+		`Content-Disposition: attachment; filename="doc.pdf"`,
+		"Content-Transfer-Encoding: base64",
+		"",
+		base64.StdEncoding.EncodeToString(pdf("single")),
+		"--SIG2--",
+		"",
+	}, "\r\n"))
+
+	var sum2 PollSummary
+	handled, err = p.processMessage(ctx, rawSingle, &sum2)
+	if err != nil || !handled || sum2.Imported != 1 {
+		t.Fatalf("single: handled=%v err=%v sum=%+v", handled, err, sum2)
+	}
+	doc, err := f.st.GetDocument(ctx, 10002)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if doc.Title != "Clean title" {
+		t.Fatalf("title = %q, want %q", doc.Title, "Clean title")
 	}
 }
 
