@@ -25,6 +25,7 @@ export interface Document {
   correspondent_id: number | null
   correspondent: string
   comment: string
+  stamp: string
   folder_id: number
   folder: FolderRef
   tags: string[]
@@ -147,6 +148,7 @@ export interface DocumentPatch {
   type?: string
   correspondent?: string
   comment?: string
+  stamp?: string
   tags?: string[]
   folder_id?: number
   rotation?: number

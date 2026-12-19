@@ -17,7 +17,7 @@ import type { Document, DocumentPatch } from '../api/types'
 import { DateField } from '../components/DateField'
 import { DocViewer } from '../components/DocViewer'
 import { SheetBar } from '../components/SheetBar'
-import { Stamp } from '../components/Stamp'
+import { DocumentStamp, Stamp } from '../components/Stamp'
 import { TagsField } from '../components/TagsField'
 import { UploadButton } from '../components/UploadButton'
 import { INBOX_ID } from '../lib/constants'
@@ -280,6 +280,7 @@ export function TriagePage() {
       if (changes.type) body.type = changes.type
       if (changes.correspondent) body.correspondent = changes.correspondent
       if (changes.comment !== undefined) body.comment = changes.comment
+      if (changes.stamp !== undefined) body.stamp = changes.stamp
       if (changes.clearTags) body.tags = []
       else if (changes.addTags.length > 0) body.tags = [...new Set([...d.tags, ...changes.addTags])]
       try {
@@ -306,6 +307,7 @@ export function TriagePage() {
       type: values.type,
       correspondent: values.correspondent,
       comment: values.comment,
+      stamp: values.stamp,
       tags: values.tags,
       // Sent only when changed, so an expired document taken out of Trash keeps its date unless it is edited here.
       valid_until: values.validUntil !== (viewDoc.valid_until ?? '') ? values.validUntil : undefined,
@@ -392,6 +394,11 @@ export function TriagePage() {
             {bulkValues.comment !== undefined && (
               <Text size="sm">
                 <b>Comment:</b> {bulkValues.comment || 'cleared'}
+              </Text>
+            )}
+            {bulkValues.stamp !== undefined && (
+              <Text size="sm">
+                <b>Stamp:</b> {bulkValues.stamp || 'cleared'}
               </Text>
             )}
             {bulkValues.clearTags && (
@@ -607,6 +614,7 @@ function Sheet({ doc, filed, stampRun }: { doc: Document; filed: boolean; stampR
     <Box className="ax-sheet" data-filed={filed || undefined}>
       <SheetBar id={doc.id} />
       <DocViewer key={doc.id} id={doc.id} mime={doc.mime} title={doc.title} filename={doc.filename} rotation={doc.rotation} />
+      {!filed && <DocumentStamp label={doc.stamp} />}
       <Stamp run={stampRun} label={`Filed on ${filedDate()}`} />
     </Box>
   )
@@ -767,6 +775,7 @@ interface FilingValues {
   type: string
   correspondent: string
   comment: string
+  stamp: string
   tags: string[]
   folderId: number | null
 }
@@ -780,6 +789,7 @@ interface BulkChanges {
   type?: string
   correspondent?: string
   comment?: string
+  stamp?: string
   addTags: string[]
   /** The tags field was emptied on the card, so every document loses all of its tags. */
   clearTags: boolean
@@ -820,6 +830,7 @@ function FilingCard({
   const [typeName, setTypeName] = useState(doc.type?.name ?? '')
   const [correspondent, setCorrespondent] = useState(doc.correspondent)
   const [comment, setComment] = useState(doc.comment)
+  const [stamp, setStamp] = useState(doc.stamp)
   const [tags, setTags] = useState<string[]>(doc.tags)
   const [folderId, setFolderId] = useState<string | null>(doc.folder_id !== INBOX_ID ? String(doc.folder_id) : null)
   const [attempted, setAttempted] = useState(false)
@@ -834,6 +845,7 @@ function FilingCard({
     type: typeName.trim(),
     correspondent: correspondent.trim(),
     comment: comment.trim(),
+    stamp: stamp.trim(),
     tags,
     folderId: folderId ? Number(folderId) : null,
   })
@@ -858,6 +870,7 @@ function FilingCard({
       type: v.type !== (doc.type?.name ?? '') ? v.type : undefined,
       correspondent: v.correspondent !== doc.correspondent ? v.correspondent : undefined,
       comment: v.comment !== doc.comment ? v.comment : undefined,
+      stamp: v.stamp !== doc.stamp ? v.stamp : undefined,
       // Tags already on the viewed document are not pushed to the others; only the newly added ones are.
       addTags: v.tags.filter((t) => !doc.tags.includes(t)),
       // Emptying a field that had tags is an explicit change: it removes the tags from every document.
@@ -1015,6 +1028,16 @@ function FilingCard({
         minRows={2}
         maxRows={6}
         placeholder="Add a comment"
+      />
+
+      <TextInput
+        label="Stamp"
+        value={stamp}
+        onChange={(e) => setStamp(e.currentTarget.value)}
+        disabled={disabled}
+        size="sm"
+        maxLength={100}
+        placeholder="e.g. Paid, Approved"
       />
 
       <div>

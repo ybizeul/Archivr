@@ -14,6 +14,7 @@ import { NewFolder } from '../components/NewFolder'
 import { ReplaceFileButton } from '../components/ReplaceFileButton'
 import { ShareDialog } from '../components/ShareDialog'
 import { SheetBar } from '../components/SheetBar'
+import { DocumentStamp } from '../components/Stamp'
 import { TagsField } from '../components/TagsField'
 import { errorMessage, folderTitle, formatBytes, formatDate, formatDateTime, isTrash, OCR_LABEL, todayISO } from '../lib/format'
 import { useLibraryLocation } from '../lib/libraryLocation'
@@ -143,6 +144,7 @@ function DocumentView({ doc, libraryLocation }: { doc: DocumentDetail; libraryLo
   const [typeName, setTypeName] = useState(doc.type?.name ?? '')
   const [correspondent, setCorrespondent] = useState(doc.correspondent)
   const [comment, setComment] = useState(doc.comment)
+  const [stamp, setStamp] = useState(doc.stamp)
   const [tagList, setTagList] = useState<string[]>(doc.tags)
   const [validUntil, setValidUntil] = useState(doc.valid_until ?? '')
   const [folderId, setFolderId] = useState<string>(String(doc.folder_id))
@@ -165,6 +167,7 @@ function DocumentView({ doc, libraryLocation }: { doc: DocumentDetail; libraryLo
           type: typeName.trim(),
           correspondent: correspondent.trim(),
           comment: comment.trim(),
+          stamp: stamp.trim(),
           tags: tagList,
           folder_id: Number(folderId),
           // Left out when unchanged, so taking an expired document out of Trash clears its date on the server.
@@ -279,6 +282,7 @@ function DocumentView({ doc, libraryLocation }: { doc: DocumentDetail; libraryLo
             filename={doc.filename}
             rotation={doc.rotation}
           />
+          <DocumentStamp label={stamp} />
         </Box>
 
         <Stack gap="lg" className="ax-detail-side">
@@ -369,6 +373,13 @@ function DocumentView({ doc, libraryLocation }: { doc: DocumentDetail; libraryLo
                 minRows={2}
                 maxRows={6}
                 placeholder="Add a comment"
+              />
+              <TextInput
+                label="Stamp"
+                value={stamp}
+                onChange={(e) => setStamp(e.currentTarget.value)}
+                maxLength={100}
+                placeholder="e.g. Paid, Approved"
               />
               <Group align="flex-end" gap="xs" wrap="nowrap">
                 <Select

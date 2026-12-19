@@ -17,6 +17,26 @@ export function Stamp({ run, label }: StampProps) {
   return <StampFace key={run} label={label} />
 }
 
+/**
+ * A persistent carmine stamp overlayed on a document when its stamp field is set.
+ */
+export function DocumentStamp({ label }: { label: string }) {
+  const text = label.trim()
+  if (!text) return null
+  return (
+    <div
+      className="ax-stamp"
+      aria-label={`Stamp: ${text}`}
+      style={{
+        opacity: 0.92,
+        transform: 'rotate(-8deg) scale(1)',
+      }}
+    >
+      {text}
+    </div>
+  )
+}
+
 function StampFace({ label }: { label: string }) {
   const reduced = useReducedMotion()
   const [on, setOn] = useState(false)
