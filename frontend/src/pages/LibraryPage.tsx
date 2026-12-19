@@ -300,7 +300,7 @@ export function LibraryPage() {
         )}
 
         {!docs.isPending && (docs.data?.items.length ?? 0) > 0 && view === 'grid' ? (
-          <DocumentGrid items={docs.data?.items ?? []} showSnippet={q !== ''} onOpen={(id) => navigate(`/documents/${id}`)} />
+          <DocumentGrid items={docs.data?.items ?? []} onOpen={(id) => navigate(`/documents/${id}`)} />
         ) : (
           <Paper className="ax-table-sheet" p={0} withBorder>
             {docs.isPending ? (
@@ -548,11 +548,9 @@ function DocumentCards({
 /** The card view: a thumbnail of the first page above the document's metadata. */
 function DocumentGrid({
   items,
-  showSnippet,
   onOpen,
 }: {
   items: Document[]
-  showSnippet: boolean
   onOpen: (id: number) => void
 }) {
   return (
@@ -585,11 +583,6 @@ function DocumentGrid({
               <Text size="sm" fw={600} lineClamp={2} className="ax-doc-card-title">
                 {d.title}
               </Text>
-              {showSnippet && d.snippet && (
-                <Text size="xs" c="dimmed" lineClamp={2} className="ax-snippet">
-                  <Snippet text={d.snippet} />
-                </Text>
-              )}
               {d.type && (
                 <Group gap={6} wrap="nowrap">
                   <span className="ax-type-dot" style={{ background: d.type.color }} aria-hidden="true" />
