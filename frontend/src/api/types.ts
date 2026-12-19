@@ -24,6 +24,7 @@ export interface Document {
   type: TypeRef | null
   correspondent_id: number | null
   correspondent: string
+  comment: string
   folder_id: number
   folder: FolderRef
   tags: string[]
@@ -145,6 +146,7 @@ export interface DocumentPatch {
   /** A type by name. One that does not exist yet is created. An empty name clears the type. */
   type?: string
   correspondent?: string
+  comment?: string
   tags?: string[]
   folder_id?: number
   rotation?: number

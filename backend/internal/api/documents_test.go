@@ -850,3 +850,85 @@ func TestFavoritesArePerUser(t *testing.T) {
 		t.Fatalf("unknown document status = %d, want 404", rec.Code)
 	}
 }
+
+func TestDocumentCommentAndSearch(t *testing.T) {
+	f := newFixture(t)
+	cookie := adminCookie(t, f)
+
+	var doc struct {
+		ID      int64  `json:"id"`
+		Comment string `json:"comment"`
+	}
+	rec := f.upload(cookie, "Receipt.pdf", pdfData("receipt"), "")
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("upload status = %d body %s", rec.Code, rec.Body.String())
+	}
+	decodeInto(t, rec, &doc)
+	if doc.Comment != "" {
+		t.Fatalf("initial comment = %q, want empty", doc.Comment)
+	}
+
+	path := fmt.Sprintf("/api/v1/documents/%d", doc.ID)
+	rec = f.do(http.MethodPatch, path, map[string]any{
+		"comment": "  Reimbursed for cœur checkup  ",
+	}, cookie)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("patch status = %d body %s", rec.Code, rec.Body.String())
+	}
+	decodeInto(t, rec, &doc)
+	if doc.Comment != "Reimbursed for cœur checkup" {
+		t.Fatalf("patched comment = %q, want trimmed comment", doc.Comment)
+	}
+
+	type searchPage struct {
+		Items []struct {
+			ID      int64  `json:"id"`
+			Comment string `json:"comment"`
+			Snippet string `json:"snippet"`
+		} `json:"items"`
+		Total int `json:"total"`
+	}
+	search := func(q string) searchPage {
+		t.Helper()
+		rec := f.do(http.MethodGet, "/api/v1/documents?q="+q, nil, cookie)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("search %q status = %d body %s", q, rec.Code, rec.Body.String())
+		}
+		var p searchPage
+		decodeInto(t, rec, &p)
+		return p
+	}
+
+	// Plain term match in comment returns the document and a highlighted snippet.
+	got := search("Reimbursed")
+	if got.Total != 1 || got.Items[0].ID != doc.ID {
+		t.Fatalf("search Reimbursed = %+v, want doc %d", got, doc.ID)
+	}
+	if !strings.Contains(got.Items[0].Snippet, "\x01Reimbursed\x02") {
+		t.Fatalf("snippet = %q, want highlighted Reimbursed", got.Items[0].Snippet)
+	}
+
+	// Folded ligature match in comment works too.
+	got = search("coeur")
+	if got.Total != 1 || got.Items[0].ID != doc.ID {
+		t.Fatalf("search coeur = %+v, want doc %d", got, doc.ID)
+	}
+	if !strings.Contains(got.Items[0].Snippet, "\x01cœur\x02") {
+		t.Fatalf("folded snippet = %q, want highlighted cœur", got.Items[0].Snippet)
+	}
+
+	// Clearing the comment removes it from search results.
+	rec = f.do(http.MethodPatch, path, map[string]any{"comment": ""}, cookie)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("clear comment status = %d body %s", rec.Code, rec.Body.String())
+	}
+	if got := search("Reimbursed"); got.Total != 0 {
+		t.Fatalf("search after clear = %+v, want 0", got)
+	}
+
+	// Overly long comment is rejected.
+	rec = f.do(http.MethodPatch, path, map[string]any{"comment": strings.Repeat("a", 2001)}, cookie)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("long comment status = %d, want 400", rec.Code)
+	}
+}

@@ -35,6 +35,7 @@ type Document struct {
 	Type            *TypeRef `json:"type"`
 	CorrespondentID *int64   `json:"correspondent_id"`
 	Correspondent   string   `json:"correspondent"`
+	Comment         string   `json:"comment"`
 	FolderID        int64    `json:"folder_id"`
 	Folder          DocRef   `json:"folder"`
 	Tags            []string `json:"tags"`
@@ -58,6 +59,7 @@ type DocFields struct {
 	DocumentDate    *string
 	TypeID          *int64
 	CorrespondentID *int64
+	Comment         string
 	FolderID        int64
 	Filename        string
 	Rotation        int
@@ -96,7 +98,7 @@ type DocFilter struct {
 
 const (
 	docSelect = `SELECT d.id, d.title, d.document_date, d.created_at, d.updated_at,
-	       d.type_id, t.name, t.color, d.correspondent_id, COALESCE(c.name, ''), d.folder_id, f.name, f.path,
+	       d.type_id, t.name, t.color, d.correspondent_id, COALESCE(c.name, ''), d.comment, d.folder_id, f.name, f.path,
 	       d.filename, d.mime, d.size, d.sha256, d.source, d.source_ref, d.ocr_status, d.ocr_error, d.rotation, d.valid_until`
 	docFrom = ` FROM documents d
 	    JOIN folders f ON f.id = d.folder_id
@@ -111,7 +113,7 @@ func scanDocument(row rowScanner, extra ...any) (Document, error) {
 	var date, typeName, typeColor, validUntil sql.NullString
 	var typeID, correspondentID sql.NullInt64
 	dest := []any{&d.ID, &d.Title, &date, &d.CreatedAt, &d.UpdatedAt,
-		&typeID, &typeName, &typeColor, &correspondentID, &d.Correspondent, &d.FolderID, &d.Folder.Name, &d.Folder.Path,
+		&typeID, &typeName, &typeColor, &correspondentID, &d.Correspondent, &d.Comment, &d.FolderID, &d.Folder.Name, &d.Folder.Path,
 		&d.Filename, &d.Mime, &d.Size, &d.SHA256, &d.Source, &d.SourceRef, &d.OCRStatus, &d.OCRError, &d.Rotation, &validUntil}
 	dest = append(dest, extra...)
 	if err := row.Scan(dest...); err != nil {
@@ -290,6 +292,7 @@ func (s *Store) ListDocuments(ctx context.Context, f DocFilter) ([]Document, int
 const ftsSnippet = `COALESCE(
 			NULLIF(snippet(documents_fts, 1, char(1), char(2), '…', 16), ''),
 			NULLIF(snippet(documents_fts, 0, char(1), char(2), '…', 16), ''),
+			NULLIF(snippet(documents_fts, 4, char(1), char(2), '…', 16), ''),
 			NULLIF(snippet(documents_fts, 2, char(1), char(2), '…', 16), ''),
 			NULLIF(snippet(documents_fts, 3, char(1), char(2), '…', 16), ''),
 			'')`
@@ -329,19 +332,19 @@ func (s *Store) listByDocumentNumber(ctx context.Context, f DocFilter, number in
 		order = numberOrder(f.Sort)
 	}
 	list := `SELECT id, title, document_date, created_at, updated_at, type_id, type_name, type_color,
-		correspondent_id, correspondent, folder_id, folder_name, folder_path,
+		correspondent_id, correspondent, comment, folder_id, folder_name, folder_path,
 		filename, mime, size, sha256, source, source_ref, ocr_status, ocr_error, rotation, valid_until, snippet
 		FROM (
 			SELECT d.id AS id, d.title AS title, d.document_date AS document_date, d.created_at AS created_at, d.updated_at AS updated_at,
 			       d.type_id AS type_id, t.name AS type_name, t.color AS type_color, d.correspondent_id AS correspondent_id,
-			       COALESCE(c.name, '') AS correspondent, d.folder_id AS folder_id, f.name AS folder_name, f.path AS folder_path,
+			       COALESCE(c.name, '') AS correspondent, d.comment AS comment, d.folder_id AS folder_id, f.name AS folder_name, f.path AS folder_path,
 			       d.filename AS filename, d.mime AS mime, d.size AS size, d.sha256 AS sha256, d.source AS source, d.source_ref AS source_ref,
 			       d.ocr_status AS ocr_status, d.ocr_error AS ocr_error, d.rotation AS rotation, d.valid_until AS valid_until,
 			       '' AS snippet, ` + strconv.Itoa(pin) + ` AS pin, 0.0 AS rank` + from + pinWhere + `
 			UNION ALL
 			SELECT d.id, d.title, d.document_date, d.created_at, d.updated_at,
 			       d.type_id, t.name, t.color, d.correspondent_id,
-			       COALESCE(c.name, ''), d.folder_id, f.name, f.path,
+			       COALESCE(c.name, ''), d.comment, d.folder_id, f.name, f.path,
 			       d.filename, d.mime, d.size, d.sha256, d.source, d.source_ref,
 			       d.ocr_status, d.ocr_error, d.rotation, d.valid_until,
 			       ` + ftsSnippet + `, 1, ` + searchRank + ftsFrom + ftsWhere + `
@@ -442,8 +445,8 @@ func chronoOrder(prefix, dir string) string {
 }
 
 // The folded column is weighted 0: it can make a row match, but it must not
-// change the rank that title, text, tags and type already produce.
-const searchRank = "bm25(documents_fts, 1.0, 1.0, 1.0, 1.0, 0.0)"
+// change the rank that title, text, tags, type and comment already produce.
+const searchRank = "bm25(documents_fts, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0)"
 
 // FTSQuery turns free text into a safe FTS5 expression. Each word is folded
 // (accents, ligatures and stroke letters) and becomes a quoted prefix term,
@@ -497,10 +500,10 @@ func (s *Store) InsertDocumentRow(ctx context.Context, r NewDocumentRow) (int64,
 func (s *Store) SaveDocumentFields(ctx context.Context, id int64, f DocFields) error {
 	_, err := s.q.ExecContext(ctx, `
 		UPDATE documents
-		   SET title = ?, document_date = ?, type_id = ?, correspondent_id = ?, folder_id = ?, filename = ?, rotation = ?, valid_until = ?,
+		   SET title = ?, document_date = ?, type_id = ?, correspondent_id = ?, comment = ?, folder_id = ?, filename = ?, rotation = ?, valid_until = ?,
 		       updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
 		 WHERE id = ?`,
-		f.Title, f.DocumentDate, f.TypeID, f.CorrespondentID, f.FolderID, f.Filename, f.Rotation, f.ValidUntil, id)
+		f.Title, f.DocumentDate, f.TypeID, f.CorrespondentID, f.Comment, f.FolderID, f.Filename, f.Rotation, f.ValidUntil, id)
 	if err != nil {
 		return fmt.Errorf("update document: %w", mapErr(err))
 	}
@@ -578,17 +581,17 @@ func (s *Store) DocumentLocations(ctx context.Context) ([]DocLocation, error) {
 	return out, rows.Err()
 }
 
-// SyncFTS rewrites a document's search entry from its current title, type, tags and text.
+// SyncFTS rewrites a document's search entry from its current title, type, tags, comment and text.
 // Callers run it in the same transaction as the write that changed those fields.
 func (s *Store) SyncFTS(ctx context.Context, id int64) error {
-	var title, typeName, body, correspondent string
+	var title, typeName, body, correspondent, comment string
 	err := s.q.QueryRowContext(ctx, `
-		SELECT d.title, COALESCE(t.name, ''), COALESCE(dc.body, ''), COALESCE(cr.name, '')
+		SELECT d.title, COALESCE(t.name, ''), COALESCE(dc.body, ''), COALESCE(cr.name, ''), d.comment
 		  FROM documents d
 		  LEFT JOIN document_types t ON t.id = d.type_id
 		  LEFT JOIN correspondents cr ON cr.id = d.correspondent_id
 		  LEFT JOIN document_content dc ON dc.document_id = d.id
-		 WHERE d.id = ?`, id).Scan(&title, &typeName, &body, &correspondent)
+		 WHERE d.id = ?`, id).Scan(&title, &typeName, &body, &correspondent, &comment)
 	if err != nil {
 		return fmt.Errorf("read document for search: %w", err)
 	}
@@ -606,10 +609,10 @@ func (s *Store) SyncFTS(ctx context.Context, id int64) error {
 	// folded repeats the searchable text with accents and ligatures reduced,
 	// so a query for "coeur" matches a document that says "cœur". The original
 	// columns stay untouched and are what snippets are drawn from.
-	folded := Fold(strings.Join([]string{title, body, tagsAndCorrespondent, typeName}, " "))
+	folded := Fold(strings.Join([]string{title, body, tagsAndCorrespondent, typeName, comment}, " "))
 	if _, err := s.q.ExecContext(ctx, `
-		INSERT INTO documents_fts (title, body, tags, type_name, folded, document_id) VALUES (?, ?, ?, ?, ?, ?)`,
-		title, body, tagsAndCorrespondent, typeName, folded, id); err != nil {
+		INSERT INTO documents_fts (title, body, tags, type_name, comment, folded, document_id) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		title, body, tagsAndCorrespondent, typeName, comment, folded, id); err != nil {
 		return fmt.Errorf("write search entry: %w", err)
 	}
 	return nil
@@ -636,7 +639,7 @@ func (s *Store) fillFoldedSnippets(ctx context.Context, query string, docs []Doc
 		if docs[i].Type != nil {
 			typeName = docs[i].Type.Name
 		}
-		for _, part := range []string{docs[i].Title, docs[i].Correspondent, strings.Join(docs[i].Tags, " "), typeName} {
+		for _, part := range []string{docs[i].Title, docs[i].Comment, docs[i].Correspondent, strings.Join(docs[i].Tags, " "), typeName} {
 			if snip := foldSnippet(part, query); snip != "" {
 				docs[i].Snippet = snip
 				break

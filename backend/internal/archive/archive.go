@@ -69,6 +69,7 @@ type NewDocument struct {
 	DocumentDate  *string
 	TypeID        *int64
 	Correspondent string
+	Comment       string
 	Tags          []string
 	FolderID      int64 // 0 means INBOX
 	Data          []byte
@@ -91,6 +92,7 @@ type Patch struct {
 	TypeID        *int64    `json:"type_id"`
 	Type          *string   `json:"type"`
 	Correspondent *string   `json:"correspondent"`
+	Comment       *string   `json:"comment"`
 	Tags          *[]string `json:"tags"`
 	FolderID      *int64    `json:"folder_id"`
 	// Rotation is how the browser turns the document, in degrees clockwise: 0, 90, 180 or 270.
@@ -126,12 +128,22 @@ func cleanValidUntil(v *string) (*string, error) {
 }
 
 const maxCorrespondentRunes = 200
+const maxCommentRunes = 2000
 
 // cleanCorrespondent collapses whitespace and rejects names that are too long.
 func cleanCorrespondent(s string) (string, error) {
 	s = strings.Join(strings.Fields(s), " ")
 	if len([]rune(s)) > maxCorrespondentRunes {
 		return "", invalid("correspondent is longer than %d characters", maxCorrespondentRunes)
+	}
+	return s, nil
+}
+
+// cleanComment trims surrounding whitespace and rejects comments that are too long.
+func cleanComment(s string) (string, error) {
+	s = strings.TrimSpace(s)
+	if len([]rune(s)) > maxCommentRunes {
+		return "", invalid("comment is longer than %d characters", maxCommentRunes)
 	}
 	return s, nil
 }
@@ -174,6 +186,10 @@ func (s *Service) Create(ctx context.Context, in NewDocument) (store.Document, e
 		return store.Document{}, invalid("document date must be YYYY-MM-DD")
 	}
 	correspondent, err := cleanCorrespondent(in.Correspondent)
+	if err != nil {
+		return store.Document{}, err
+	}
+	comment, err := cleanComment(in.Comment)
 	if err != nil {
 		return store.Document{}, err
 	}
@@ -230,6 +246,7 @@ func (s *Service) Create(ctx context.Context, in NewDocument) (store.Document, e
 			DocumentDate:    in.DocumentDate,
 			TypeID:          in.TypeID,
 			CorrespondentID: correspondentID,
+			Comment:         comment,
 			FolderID:        folder.ID,
 			Filename:        filename,
 			Rotation:        0,
@@ -288,6 +305,7 @@ func (s *Service) Update(ctx context.Context, id int64, p Patch) (store.Document
 			DocumentDate:    cur.DocumentDate,
 			TypeID:          cur.TypeID,
 			CorrespondentID: cur.CorrespondentID,
+			Comment:         cur.Comment,
 			FolderID:        cur.FolderID,
 			Rotation:        cur.Rotation,
 			ValidUntil:      cur.ValidUntil,
@@ -313,6 +331,13 @@ func (s *Service) Update(ctx context.Context, id int64, p Patch) (store.Document
 			if f.CorrespondentID, err = tx.CorrespondentRef(ctx, c); err != nil {
 				return err
 			}
+		}
+		if p.Comment != nil {
+			c, err := cleanComment(*p.Comment)
+			if err != nil {
+				return err
+			}
+			f.Comment = c
 		}
 		if p.Title != nil {
 			t := strings.TrimSpace(*p.Title)
@@ -642,6 +667,7 @@ func (s *Service) writeSidecar(d store.Document) {
 		Title:         d.Title,
 		DocumentDate:  d.DocumentDate,
 		Correspondent: d.Correspondent,
+		Comment:       d.Comment,
 		Tags:          d.Tags,
 		Source:        d.Source,
 		SourceRef:     d.SourceRef,
@@ -668,6 +694,7 @@ type sidecar struct {
 	DocumentDate  *string  `json:"document_date"`
 	Type          *string  `json:"type"`
 	Correspondent string   `json:"correspondent"`
+	Comment       string   `json:"comment,omitempty"`
 	Tags          []string `json:"tags"`
 	Source        string   `json:"source"`
 	SourceRef     string   `json:"source_ref"`

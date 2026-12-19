@@ -12,7 +12,7 @@ import (
 
 // searchFoldVersion is the folding rules the index was built with.
 // Bump it when Fold changes, so the next startup rebuilds the index.
-const searchFoldVersion = 1
+const searchFoldVersion = 2
 
 const searchFoldSetting = "search_fold"
 
