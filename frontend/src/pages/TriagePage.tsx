@@ -17,7 +17,7 @@ import type { Document, DocumentPatch } from '../api/types'
 import { DateField } from '../components/DateField'
 import { DocViewer } from '../components/DocViewer'
 import { SheetBar } from '../components/SheetBar'
-import { Stamp } from '../components/Stamp'
+import { DocumentStamp, Stamp } from '../components/Stamp'
 import { TagsField } from '../components/TagsField'
 import { UploadButton } from '../components/UploadButton'
 import { INBOX_ID } from '../lib/constants'
@@ -756,6 +756,7 @@ function QueueButton({ doc, selected, onSelect }: { doc: Document; selected: boo
             e.currentTarget.style.visibility = 'hidden'
           }}
         />
+        <DocumentStamp label={doc.stamp} size="mini" />
       </div>
       <div className="ax-mono ax-queue-no">
         {doc.id}

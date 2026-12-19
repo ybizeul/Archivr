@@ -10,6 +10,7 @@ import { DateField } from '../components/DateField'
 import { EmptyTrashDialog } from '../components/EmptyTrashDialog'
 import { LibraryBrowser } from '../components/LibraryBrowser'
 import { Snippet } from '../components/Snippet'
+import { DocumentStamp } from '../components/Stamp'
 import { accession, formatDate, folderLabel, folderName, folderTitle, isTrash, OCR_LABEL } from '../lib/format'
 import { setFolderSubtree, useFolderSubtree } from '../lib/folderSubtree'
 import { rememberLibraryLocation } from '../lib/libraryLocation'
@@ -570,6 +571,7 @@ function DocumentGrid({
                   e.currentTarget.style.visibility = 'hidden'
                 }}
               />
+              <DocumentStamp label={d.stamp} size="thumb" />
             </div>
             <div className="ax-doc-tile-body">
               <Group justify="space-between" gap="xs" wrap="nowrap">

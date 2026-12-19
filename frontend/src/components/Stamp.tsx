@@ -18,22 +18,53 @@ export function Stamp({ run, label }: StampProps) {
 }
 
 /**
- * A persistent carmine stamp overlayed on a document when its stamp field is set.
+ * A persistent carmine stamp overlayed on a document or its thumbnail when its stamp field is set.
  */
-export function DocumentStamp({ label }: { label: string }) {
+export function DocumentStamp({ label, size = 'doc' }: { label: string; size?: 'doc' | 'thumb' | 'mini' }) {
   const text = label.trim()
   if (!text) return null
+  const style =
+    size === 'thumb'
+      ? {
+          top: 10,
+          left: 10,
+          opacity: 0.92,
+          fontSize: 8,
+          padding: '2px 5px',
+          borderWidth: 1.5,
+          letterSpacing: '0.1em',
+          transform: 'rotate(-8deg)',
+          transformOrigin: 'top left',
+          maxWidth: 'calc(100% - 20px)',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap' as const,
+        }
+      : size === 'mini'
+        ? {
+            top: 5,
+            left: 5,
+            opacity: 0.92,
+            fontSize: 6.5,
+            padding: '1px 3px',
+            borderWidth: 1,
+            letterSpacing: '0.08em',
+            transform: 'rotate(-8deg)',
+            transformOrigin: 'top left',
+            maxWidth: 'calc(100% - 10px)',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap' as const,
+          }
+        : {
+            top: 20,
+            left: 20,
+            opacity: 0.92,
+            transform: 'rotate(-8deg) scale(0.8)',
+            transformOrigin: 'top left',
+          }
   return (
-    <div
-      className="ax-stamp"
-      aria-label={`Stamp: ${text}`}
-      style={{
-        top: 20,
-        left: 20,
-        opacity: 0.92,
-        transform: 'rotate(-8deg) scale(1)',
-      }}
-    >
+    <div className="ax-stamp" aria-label={`Stamp: ${text}`} style={style}>
       {text}
     </div>
   )
