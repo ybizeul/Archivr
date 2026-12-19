@@ -156,7 +156,7 @@ function ImageStage({
     const scale = shown / naturalShown
     const w = natural.w * scale
     const h = natural.h * scale
-    box = { position: 'relative', width: sideways ? h : w, height: sideways ? w : h, margin: '0 auto' }
+    box = { position: 'relative', overflow: 'hidden', width: sideways ? h : w, height: sideways ? w : h, margin: '0 auto' }
     img = {
       position: 'absolute',
       top: '50%',

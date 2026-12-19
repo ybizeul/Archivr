@@ -116,7 +116,7 @@ function PdfPage({ page, width, turn, stamp, label }: { page: PDFPageProxy; widt
   }, [page, width, rotation, near])
 
   return (
-    <div ref={holderRef} style={{ position: 'relative', width: shown.w, height: shown.h, margin: '12px auto 0' }}>
+    <div ref={holderRef} style={{ position: 'relative', overflow: 'hidden', width: shown.w, height: shown.h, margin: '12px auto 0' }}>
       <canvas
         ref={canvasRef}
         role="img"
