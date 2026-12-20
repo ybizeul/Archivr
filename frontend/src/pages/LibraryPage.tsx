@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Badge, Box, Button, Collapse, Group, Input, Pagination, Paper, SegmentedControl, Select, Stack, Table, Text, TextInput, Title, UnstyledButton, Switch, Loader } from '@mantine/core'
 import { useDebouncedValue, useLocalStorage, useMediaQuery } from '@mantine/hooks'
 import { IconAdjustmentsHorizontal, IconChevronDown, IconChevronUp, IconCornerLeftUp, IconFolder, IconLayoutGrid, IconList, IconSearch } from '@tabler/icons-react'
@@ -9,6 +9,7 @@ import { useAuth } from '../auth/context'
 import { DateField } from '../components/DateField'
 import { EmptyTrashDialog } from '../components/EmptyTrashDialog'
 import { LibraryBrowser } from '../components/LibraryBrowser'
+import { PullToRefresh } from '../components/PullToRefresh'
 import { Snippet } from '../components/Snippet'
 import { DocumentStamp } from '../components/Stamp'
 import { accession, formatDate, folderLabel, folderName, folderTitle, isTrash, OCR_LABEL } from '../lib/format'
@@ -135,9 +136,15 @@ export function LibraryPage() {
   const title = q ? `Results for “${q}”` : favorites ? 'Favorites' : currentFolder ? (folderTitle(currentFolder)) : 'All documents'
   const activeFilters = [type, from, to, ocr, sort].filter(Boolean).length
   const pages = Math.max(1, Math.ceil((docs.data?.total ?? 0) / PAGE_SIZE))
+  const refetchDocs = docs.refetch
+  const refetchFolders = folders.refetch
+  const handleRefresh = useCallback(async () => {
+    await Promise.all([refetchDocs(), refetchFolders()])
+  }, [refetchDocs, refetchFolders])
 
   return (
-    <Box className="ax-library">
+    <PullToRefresh enabled={isMobile} onRefresh={handleRefresh}>
+      <Box className="ax-library">
       <Box className="ax-library-side">
         {isMobile && (
           <Button
@@ -353,6 +360,7 @@ export function LibraryPage() {
         </Group>
       </Box>
     </Box>
+    </PullToRefresh>
   )
 }
 
