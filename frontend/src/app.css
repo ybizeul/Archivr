@@ -402,6 +402,8 @@ html[data-mantine-color-scheme='dark'] .mantine-Button-root[data-variant='filled
   top: 10px;
   right: 10px;
   z-index: 1;
+  display: flex;
+  cursor: pointer;
   opacity: 0;
   transition: opacity 120ms;
 }
@@ -413,8 +415,11 @@ html[data-mantine-color-scheme='dark'] .mantine-Button-root[data-variant='filled
   opacity: 1;
 }
 
-@media (hover: none) {
+@media (hover: none), (pointer: coarse) {
   .ax-queue-check {
+    top: 0;
+    right: 0;
+    padding: 10px 10px 18px 18px;
     opacity: 1;
   }
 }
@@ -594,6 +599,8 @@ html[data-mantine-color-scheme='dark'] .mantine-Button-root[data-variant='filled
   top: 12px;
   right: 12px;
   z-index: 1;
+  display: flex;
+  cursor: pointer;
   opacity: 0;
   transition: opacity 120ms;
 }
@@ -605,8 +612,11 @@ html[data-mantine-color-scheme='dark'] .mantine-Button-root[data-variant='filled
   opacity: 1;
 }
 
-@media (hover: none) {
+@media (hover: none), (pointer: coarse) {
   .ax-doc-card-check {
+    top: 0;
+    right: 0;
+    padding: 12px 12px 16px 16px;
     opacity: 1;
   }
 }
@@ -615,7 +625,7 @@ html[data-mantine-color-scheme='dark'] .mantine-Button-root[data-variant='filled
   display: block;
   width: 100%;
   box-sizing: border-box;
-  padding: 12px 38px 12px 12px;
+  padding: 12px 44px 12px 12px;
   text-align: left;
   color: var(--ax-ink);
 }
@@ -1282,6 +1292,8 @@ html[data-mantine-color-scheme='dark'] .mantine-Button-root[data-variant='filled
   top: 8px;
   right: 8px;
   z-index: 2;
+  display: flex;
+  cursor: pointer;
   opacity: 0;
   transition: opacity 120ms;
 }
@@ -1297,8 +1309,11 @@ html[data-mantine-color-scheme='dark'] .mantine-Button-root[data-variant='filled
   border-color: var(--ax-accent);
 }
 
-@media (hover: none) {
+@media (hover: none), (pointer: coarse) {
   .ax-doc-tile-check {
+    top: 0;
+    right: 0;
+    padding: 8px 8px 20px 20px;
     opacity: 1;
   }
 }

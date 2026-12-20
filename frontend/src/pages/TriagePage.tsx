@@ -724,14 +724,14 @@ function QueueItem({
 }) {
   return (
     <div className="ax-queue-row">
-      <Checkbox
-        className="ax-queue-check"
-        size="xs"
-        checked={checked}
-        data-checked={checked || undefined}
-        onChange={(e) => onCheck(doc.id, e.currentTarget.checked, (e.nativeEvent as MouseEvent).shiftKey === true)}
-        aria-label={`Select No. ${doc.id} for File all`}
-      />
+      <label className="ax-queue-check" data-checked={checked || undefined}>
+        <Checkbox
+          size="xs"
+          checked={checked}
+          onChange={(e) => onCheck(doc.id, e.currentTarget.checked, (e.nativeEvent as MouseEvent).shiftKey === true)}
+          aria-label={`Select No. ${doc.id} for File all`}
+        />
+      </label>
       <QueueButton doc={doc} selected={selected} onSelect={onSelect} />
     </div>
   )
