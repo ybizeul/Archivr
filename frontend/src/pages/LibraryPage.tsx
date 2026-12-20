@@ -615,14 +615,14 @@ function DocumentCards({
         const checked = checkedIds.has(d.id)
         return (
           <li key={d.id} className="ax-doc-card-wrap" data-checked={checked || undefined}>
-            <Checkbox
-              className="ax-doc-card-check"
-              size="xs"
-              checked={checked}
-              data-checked={checked || undefined}
-              onChange={(e) => onCheck(d.id, e.currentTarget.checked, (e.nativeEvent as MouseEvent).shiftKey === true)}
-              aria-label={`Select No. ${d.id}`}
-            />
+            <label className="ax-doc-card-check" data-checked={checked || undefined}>
+              <Checkbox
+                size="xs"
+                checked={checked}
+                onChange={(e) => onCheck(d.id, e.currentTarget.checked, (e.nativeEvent as MouseEvent).shiftKey === true)}
+                aria-label={`Select No. ${d.id}`}
+              />
+            </label>
             <UnstyledButton className="ax-doc-card" onClick={() => onOpen(d.id)} aria-label={`No. ${d.id}, ${d.title}`}>
               <Group justify="space-between" gap="xs" wrap="nowrap">
                 <Text size="xs" className="ax-mono ax-accent">
@@ -690,14 +690,14 @@ function DocumentGrid({
         const checked = checkedIds.has(d.id)
         return (
           <li key={d.id} className="ax-doc-tile-wrap" data-checked={checked || undefined}>
-            <Checkbox
-              className="ax-doc-tile-check"
-              size="xs"
-              checked={checked}
-              data-checked={checked || undefined}
-              onChange={(e) => onCheck(d.id, e.currentTarget.checked, (e.nativeEvent as MouseEvent).shiftKey === true)}
-              aria-label={`Select No. ${d.id}`}
-            />
+            <label className="ax-doc-tile-check" data-checked={checked || undefined}>
+              <Checkbox
+                size="xs"
+                checked={checked}
+                onChange={(e) => onCheck(d.id, e.currentTarget.checked, (e.nativeEvent as MouseEvent).shiftKey === true)}
+                aria-label={`Select No. ${d.id}`}
+              />
+            </label>
             <UnstyledButton className="ax-doc-tile" onClick={() => onOpen(d.id)} aria-label={`No. ${d.id}, ${d.title}`}>
               <div className="ax-doc-tile-thumb">
                 <img
