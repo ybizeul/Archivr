@@ -86,6 +86,7 @@ type DocFilter struct {
 	FolderID        int64  // 0 for any folder
 	Subtree         bool   // include documents in subfolders of FolderID
 	TypeID          int64  // 0 for any type
+	Correspondent   string // exact correspondent name, case-insensitive
 	Tag             string // exact tag name, case-insensitive
 	From            string // document_date lower bound, YYYY-MM-DD
 	To              string // document_date upper bound, YYYY-MM-DD
@@ -183,11 +184,25 @@ func (s *Store) ListDocuments(ctx context.Context, f DocFilter) ([]Document, int
 	var args []any
 	// "No. 10043" is the label on the light table, not two search words.
 	queryText := f.Query
-	number, byNumber := documentNumber(f.Query)
-	if byNumber {
-		queryText = strconv.FormatInt(number, 10)
+	structured := f.Query != "" && isStructuredSearch(f.Query)
+	var expr searchExpr
+	if structured {
+		if parsed, err := ParseSearchExpr(f.Query); err == nil && parsed != nil {
+			expr = parsed
+		} else {
+			structured = false
+		}
 	}
-	match := FTSQuery(queryText)
+	var number int64
+	var byNumber bool
+	var match string
+	if !structured {
+		number, byNumber = documentNumber(f.Query)
+		if byNumber {
+			queryText = strconv.FormatInt(number, 10)
+		}
+		match = FTSQuery(queryText)
+	}
 	if f.FolderID != 0 {
 		if f.Subtree {
 			where = append(where, `d.folder_id IN (
@@ -205,6 +220,10 @@ func (s *Store) ListDocuments(ctx context.Context, f DocFilter) ([]Document, int
 	if f.TypeID != 0 {
 		where = append(where, `d.type_id = ?`)
 		args = append(args, f.TypeID)
+	}
+	if f.Correspondent != "" {
+		where = append(where, `c.name = ? COLLATE NOCASE`)
+		args = append(args, f.Correspondent)
 	}
 	if f.Tag != "" {
 		where = append(where, `EXISTS (SELECT 1 FROM document_tags dt JOIN tags tg ON tg.id = dt.tag_id
@@ -239,7 +258,14 @@ func (s *Store) ListDocuments(ctx context.Context, f DocFilter) ([]Document, int
 	}
 
 	snippet := "''"
-	if match != "" {
+	if expr != nil {
+		exprSQL, exprArgs := expr.toSQL()
+		where = append(where, exprSQL)
+		args = append(args, exprArgs...)
+		var posTerms []string
+		expr.positiveTextTerms(&posTerms)
+		queryText = strings.Join(posTerms, " ")
+	} else if match != "" {
 		from += ` JOIN documents_fts ON documents_fts.document_id = d.id`
 		where = append(where, `documents_fts MATCH ?`)
 		args = append(args, match)

@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Badge, Box, Button, Checkbox, Collapse, Group, Input, Pagination, Paper, SegmentedControl, Select, Stack, Table, Text, TextInput, Title, UnstyledButton, Switch, Loader } from '@mantine/core'
-import { useDebouncedValue, useLocalStorage, useMediaQuery } from '@mantine/hooks'
-import { IconAdjustmentsHorizontal, IconChevronDown, IconChevronUp, IconCornerLeftUp, IconFolder, IconLayoutGrid, IconList, IconSearch } from '@tabler/icons-react'
+import { Badge, Box, Button, Checkbox, Collapse, Group, Pagination, Paper, SegmentedControl, Select, Stack, Table, Text, Title, UnstyledButton, Switch, Loader } from '@mantine/core'
+import { useLocalStorage, useMediaQuery } from '@mantine/hooks'
+import { IconChevronDown, IconChevronUp, IconCornerLeftUp, IconFolder, IconLayoutGrid, IconList } from '@tabler/icons-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { useDocuments, useFolders, useTypes } from '../api/queries'
+import { useDocuments, useFolders } from '../api/queries'
 import type { Document, Folder } from '../api/types'
 import { useAuth } from '../auth/context'
 import { BulkEditPanel } from '../components/BulkEditPanel'
-import { DateField } from '../components/DateField'
+import { DocumentSearchBar } from '../components/DocumentSearchBar'
 import { EmptyTrashDialog } from '../components/EmptyTrashDialog'
 import { LibraryBrowser } from '../components/LibraryBrowser'
 import { PullToRefresh } from '../components/PullToRefresh'
@@ -37,21 +37,12 @@ const SORTS = [
   { value: 'title', label: 'Title' },
 ]
 
-const OCR_FILTERS = [
-  { value: '', label: 'Any OCR state' },
-  { value: 'done', label: 'Text found' },
-  { value: 'pending', label: 'OCR pending' },
-  { value: 'failed', label: 'OCR failed' },
-  { value: 'skipped', label: 'OCR off' },
-]
-
 export function LibraryPage() {
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const { user } = useAuth()
   const isMobile = useMediaQuery('(max-width: 767px)', undefined, { getInitialValueInEffect: false }) ?? false
   const [browseOpen, setBrowseOpen] = useState(false)
-  const [filtersOpen, setFiltersOpen] = useState(false)
   const [emptyTrashOpen, setEmptyTrashOpen] = useState(false)
   // The chosen layout is a personal preference, so it is remembered in this browser rather than the URL.
   const [view, setView] = useLocalStorage<LibraryView>({ key: 'archivr-library-view', defaultValue: 'grid' })
@@ -60,6 +51,7 @@ export function LibraryPage() {
   const folder = Number(params.get('folder')) || undefined
   const q = params.get('q') ?? ''
   const type = Number(params.get('type')) || undefined
+  const correspondent = params.get('correspondent') ?? ''
   const tag = params.get('tag') ?? ''
   const from = params.get('from') ?? ''
   const to = params.get('to') ?? ''
@@ -81,27 +73,13 @@ export function LibraryPage() {
     setParams(next, { replace: true })
   }
 
-  // The search box is debounced, so typing does not send a request per key.
-  const [qText, setQText] = useState(q)
-  const [seenQ, setSeenQ] = useState(q)
-  // When the URL changes from outside (a bookmark, or the Spotlight search), follow it.
-  if (q !== seenQ) {
-    setSeenQ(q)
-    setQText(q)
-  }
-  const [qDebounced] = useDebouncedValue(qText, 250)
-  useEffect(() => {
-    if (qDebounced !== q) update({ q: qDebounced })
-    // update is rebuilt on each render; only the debounced text should trigger this.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [qDebounced])
-
   const docs = useDocuments({
     q: q || undefined,
     favorite: favorites || undefined,
     folder,
     subtree: folder !== undefined && subtree,
     type,
+    correspondent: correspondent || undefined,
     tag: tag || undefined,
     from: from || undefined,
     to: to || undefined,
@@ -111,7 +89,6 @@ export function LibraryPage() {
     offset: (page - 1) * PAGE_SIZE,
   })
   const folders = useFolders()
-  const types = useTypes()
 
   // Documents ticked in the current list/grid view.
   const [checkedIds, setCheckedIds] = useState<Set<number>>(() => new Set())
@@ -169,7 +146,6 @@ export function LibraryPage() {
       ? { id: parentFolder?.id, label: parentFolder ? folderTitle(parentFolder) : 'All documents' }
       : undefined
   const title = q ? `Results for “${q}”` : favorites ? 'Favorites' : currentFolder ? (folderTitle(currentFolder)) : 'All documents'
-  const activeFilters = [type, from, to, ocr, sort].filter(Boolean).length
   const pages = Math.max(1, Math.ceil((docs.data?.total ?? 0) / PAGE_SIZE))
   const refetchDocs = docs.refetch
   const refetchFolders = folders.refetch
@@ -241,97 +217,30 @@ export function LibraryPage() {
         </Group>
 
         <Box className="ax-filters">
-          <TextInput
-            className="ax-filter-search"
-            placeholder="Search text, titles, tags, or a number"
-            leftSection={<IconSearch size={16} stroke={1.6} />}
-            rightSection={
-              qText ? (
-                <Input.ClearButton
-                  aria-label="Clear search"
-                  // Keep focus in the field, so clearing leaves the user ready to type a new search.
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => setQText('')}
-                />
-              ) : null
-            }
-            value={qText}
-            onChange={(e) => setQText(e.currentTarget.value)}
-            aria-label="Search documents"
-            w={{ base: '100%', sm: 300 }}
+          <DocumentSearchBar
+            value={{ q, type, correspondent, from, to, ocr, tag }}
+            onChange={update}
+          />
+          <Select
+            aria-label="Sort"
+            data={q ? [{ value: 'relevance', label: 'Best match' }, ...SORTS] : SORTS}
+            value={sort || (q ? 'relevance' : '')}
+            onChange={(v) => update({ sort: v ?? undefined })}
+            allowDeselect={false}
+            w={{ base: '100%', sm: 170 }}
             size="sm"
           />
-          {isMobile && (
-            <Button
-              variant="default"
+          {folder !== undefined && !(currentFolder && isTrash(currentFolder)) && (
+            <Switch
+              label="Include subfolders"
+              checked={subtree}
+              onChange={(e) => {
+                setFolderSubtree(folder, e.currentTarget.checked)
+                update({ subtree: undefined })
+              }}
               size="sm"
-              className="ax-filter-toggle"
-              leftSection={<IconAdjustmentsHorizontal size={16} stroke={1.6} />}
-              rightSection={filtersOpen ? <IconChevronUp size={16} stroke={1.6} /> : <IconChevronDown size={16} stroke={1.6} />}
-              onClick={() => setFiltersOpen((o) => !o)}
-              aria-expanded={filtersOpen}
-            >
-              Filters{activeFilters > 0 ? ` (${activeFilters})` : ''}
-            </Button>
+            />
           )}
-          <Collapse expanded={!isMobile || filtersOpen} className="ax-filter-collapse">
-            <Box className="ax-filter-grid">
-              <Select
-                aria-label="Type"
-                placeholder="All types"
-                data={(types.data ?? []).map((t) => ({ value: String(t.id), label: t.name }))}
-                value={type ? String(type) : null}
-                onChange={(v) => update({ type: v ?? undefined })}
-                clearable
-                w={{ base: '100%', sm: 170 }}
-                size="sm"
-              />
-              <DateField
-                aria-label="Documents from"
-                value={from}
-                onValueChange={(v) => update({ from: v })}
-                w={{ base: '100%', sm: 170 }}
-                size="sm"
-              />
-              <DateField
-                aria-label="Documents to"
-                value={to}
-                onValueChange={(v) => update({ to: v })}
-                w={{ base: '100%', sm: 170 }}
-                size="sm"
-              />
-              <Select
-                aria-label="OCR state"
-                data={OCR_FILTERS}
-                value={ocr}
-                onChange={(v) => update({ ocr: v ?? undefined })}
-                allowDeselect={false}
-                w={{ base: '100%', sm: 170 }}
-                size="sm"
-              />
-              <Select
-                aria-label="Sort"
-                data={q ? [{ value: 'relevance', label: 'Best match' }, ...SORTS] : SORTS}
-                value={sort || (q ? 'relevance' : '')}
-                onChange={(v) => update({ sort: v ?? undefined })}
-                allowDeselect={false}
-                w={{ base: '100%', sm: 170 }}
-                size="sm"
-              />
-              {folder !== undefined && !(currentFolder && isTrash(currentFolder)) && (
-                <Switch
-                  className="ax-filter-wide"
-                  label="Include subfolders"
-                  checked={subtree}
-                  onChange={(e) => {
-                    setFolderSubtree(folder, e.currentTarget.checked)
-                    update({ subtree: undefined })
-                  }}
-                  size="sm"
-                />
-              )}
-            </Box>
-          </Collapse>
         </Box>
 
         {(parentCard || subfolders.length > 0) && (
@@ -357,14 +266,14 @@ export function LibraryPage() {
               </Box>
             ) : items.length === 0 ? (
               <Box p="xl">
-                {favorites && !q && !type && !tag && !from && !to && !ocr ? (
+                {favorites && !q && !type && !correspondent && !tag && !from && !to && !ocr ? (
                   <>
                     <Text fw={600}>No favorites yet.</Text>
                     <Text c="dimmed" size="sm">
                       Open a document and press the bookmark to keep it here.
                     </Text>
                   </>
-                ) : currentFolder && isTrash(currentFolder) && !q && !type && !tag && !from && !to && !ocr ? (
+                ) : currentFolder && isTrash(currentFolder) && !q && !type && !correspondent && !tag && !from && !to && !ocr ? (
                   <>
                     <Text fw={600}>Trash is empty.</Text>
                     <Text c="dimmed" size="sm">
