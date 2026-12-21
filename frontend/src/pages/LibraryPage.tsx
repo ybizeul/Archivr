@@ -554,7 +554,9 @@ function DocumentTable({
                   </Text>
                 )}
               </Table.Td>
-              <Table.Td className="ax-mono">{formatDate(d.document_date)}</Table.Td>
+              <Table.Td className="ax-mono" style={{ whiteSpace: 'nowrap' }}>
+                {formatDate(d.document_date)}
+              </Table.Td>
               <Table.Td>
                 {d.type ? (
                   <Group gap={6} wrap="nowrap">
