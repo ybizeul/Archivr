@@ -35,6 +35,7 @@ export interface DocFilters {
   folder?: number
   subtree?: boolean
   type?: number
+  correspondent?: string
   tag?: string
   from?: string
   to?: string
@@ -92,6 +93,7 @@ export function useDocuments(f: DocFilters, options?: { enabled?: boolean }) {
     folder: f.folder,
     subtree: f.subtree,
     type: f.type,
+    correspondent: f.correspondent,
     tag: f.tag,
     from: f.from,
     to: f.to,
