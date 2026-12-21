@@ -152,9 +152,9 @@ function quoteIfNeeded(s: string): string {
   return s
 }
 
-function serializeTokens(tokens: SearchToken[], trailingText: string): string {
+function serializeWithCursor(tokens: SearchToken[], cursorIndex: number, freeText: string): string {
   const parts: string[] = []
-  for (const tok of tokens) {
+  const pushTok = (tok: SearchToken) => {
     if (tok.kind === 'criterion') {
       parts.push(`${tok.prop}:${quoteIfNeeded(tok.value)}`)
     } else if (tok.kind === 'op' || tok.kind === 'paren') {
@@ -163,10 +163,34 @@ function serializeTokens(tokens: SearchToken[], trailingText: string): string {
       parts.push(tok.value.trim())
     }
   }
-  if (trailingText.trim()) {
-    parts.push(trailingText.trim())
+  for (let i = 0; i < tokens.length; i++) {
+    if (i === cursorIndex && freeText.trim()) {
+      parts.push(freeText.trim())
+    }
+    pushTok(tokens[i])
+  }
+  if (cursorIndex >= tokens.length && freeText.trim()) {
+    parts.push(freeText.trim())
   }
   return parts.join(' ')
+}
+
+function readQuoted(s: string, start: number): { val: string; next: number } {
+  let i = start + 1
+  let out = ''
+  while (i < s.length) {
+    if (s[i] === '\\' && i + 1 < s.length && (s[i + 1] === '"' || s[i + 1] === '\\')) {
+      out += s[i + 1]
+      i += 2
+      continue
+    }
+    if (s[i] === '"') {
+      return { val: out, next: i + 1 }
+    }
+    out += s[i]
+    i++
+  }
+  return { val: out, next: i }
 }
 
 function parseQueryString(q: string): { tokens: SearchToken[]; trailingText: string } {
@@ -215,7 +239,6 @@ function parseQueryString(q: string): { tokens: SearchToken[]; trailingText: str
     }
   }
 
-  // Merge adjacent text tokens, and leave any trailing text in the input field.
   const merged: SearchToken[] = []
   for (const tok of rawTokens) {
     const prev = merged[merged.length - 1]
@@ -231,24 +254,6 @@ function parseQueryString(q: string): { tokens: SearchToken[]; trailingText: str
     trailingText = last.value
   }
   return { tokens: merged, trailingText }
-}
-
-function readQuoted(s: string, start: number): { val: string; next: number } {
-  let i = start + 1
-  let out = ''
-  while (i < s.length) {
-    if (s[i] === '\\' && i + 1 < s.length && (s[i + 1] === '"' || s[i + 1] === '\\')) {
-      out += s[i + 1]
-      i += 2
-      continue
-    }
-    if (s[i] === '"') {
-      return { val: out, next: i + 1 }
-    }
-    out += s[i]
-    i++
-  }
-  return { val: out, next: i }
 }
 
 function checkParenBalance(tokens: SearchToken[]): string | null {
@@ -276,8 +281,8 @@ interface DropdownOption {
 
 /**
  * Unified document search input with `property: value` criteria pills,
- * AND / OR / NOT operators, parentheses, and free-text search.
- * Plain text without a criterion is never turned into a pill.
+ * formatted AND / OR / NOT / ( ) grammar, cursor positioning between pills,
+ * and plain free-text search.
  */
 export function DocumentSearchBar({ value, onChange }: DocumentSearchBarProps) {
   const types = useTypes()
@@ -290,7 +295,6 @@ export function DocumentSearchBar({ value, onChange }: DocumentSearchBarProps) {
     onDropdownOpen: () => combobox.updateSelectedOptionIndex('active'),
   })
 
-  // Build initial tokens from URL params (supports both unified `q` and legacy individual params).
   const externalSignature = `${value.q}|${value.type ?? ''}|${value.correspondent}|${value.from}|${value.to}|${value.ocr}|${value.tag}`
   const buildFromValue = () => {
     const legacy: SearchToken[] = []
@@ -309,9 +313,12 @@ export function DocumentSearchBar({ value, onChange }: DocumentSearchBarProps) {
 
   const [tokens, setTokens] = useState<SearchToken[]>(() => buildFromValue().tokens)
   const [text, setText] = useState<string>(() => buildFromValue().text)
+  const [cursorIndex, setCursorIndex] = useState<number>(() => buildFromValue().tokens.length)
   const [seenSig, setSeenSig] = useState(externalSignature)
 
-  // Parse whether the user is currently typing a `property:value` token.
+  // Clamp cursorIndex to valid range [0, tokens.length].
+  const clampedCursor = Math.max(0, Math.min(cursorIndex, tokens.length))
+
   const activeMatch = useMemo(() => {
     const m = ACTIVE_PROP_RE.exec(text)
     if (!m) return null
@@ -322,7 +329,10 @@ export function DocumentSearchBar({ value, onChange }: DocumentSearchBarProps) {
   }, [text])
 
   const freeText = activeMatch ? activeMatch.prefix : text
-  const serialized = useMemo(() => serializeTokens(tokens, freeText), [tokens, freeText])
+  const serialized = useMemo(
+    () => serializeWithCursor(tokens, clampedCursor, freeText),
+    [tokens, clampedCursor, freeText],
+  )
   const syntaxHint = useMemo(() => checkParenBalance(tokens), [tokens])
 
   if (externalSignature !== seenSig) {
@@ -332,6 +342,7 @@ export function DocumentSearchBar({ value, onChange }: DocumentSearchBarProps) {
       const next = buildFromValue()
       setTokens(next.tokens)
       setText(next.text)
+      setCursorIndex(next.tokens.length)
     }
   }
 
@@ -357,14 +368,44 @@ export function DocumentSearchBar({ value, onChange }: DocumentSearchBarProps) {
     }
   }, [debouncedSerialized, syntaxHint, value.q, value.type, value.correspondent, value.from, value.to, value.ocr, value.tag])
 
+  const focusInput = (caretPos?: number) => {
+    requestAnimationFrame(() => {
+      const el = inputRef.current
+      if (!el) return
+      el.focus()
+      if (caretPos !== undefined) {
+        el.setSelectionRange(caretPos, caretPos)
+      }
+    })
+  }
+
+  // Move the input cursor to a specific slot between tokens, committing any current text first.
+  const moveCursorTo = (targetIndex: number) => {
+    const trimmed = text.trim()
+    if (trimmed) {
+      const next = [...tokens]
+      next.splice(clampedCursor, 0, { kind: 'text', value: trimmed })
+      const adjusted = targetIndex > clampedCursor ? targetIndex + 1 : targetIndex
+      setTokens(next)
+      setText('')
+      setCursorIndex(Math.max(0, Math.min(adjusted, next.length)))
+    } else {
+      setCursorIndex(Math.max(0, Math.min(targetIndex, tokens.length)))
+    }
+    combobox.openDropdown()
+    focusInput()
+  }
+
   const removeTokenAt = (index: number) => {
     setTokens((prev) => prev.filter((_, i) => i !== index))
-    inputRef.current?.focus()
+    setCursorIndex((prev) => (index < prev ? prev - 1 : Math.min(prev, tokens.length - 1)))
+    focusInput()
   }
 
   const clearAll = () => {
     setTokens([])
     setText('')
+    setCursorIndex(0)
     onChange({
       q: undefined,
       type: undefined,
@@ -374,21 +415,25 @@ export function DocumentSearchBar({ value, onChange }: DocumentSearchBarProps) {
       ocr: undefined,
       tag: undefined,
     })
-    inputRef.current?.focus()
+    focusInput()
   }
 
-  const commitToken = (tok: SearchToken, remainingText = '') => {
+  // Insert one or more tokens at the current cursorIndex.
+  const insertAtCursor = (toInsert: SearchToken[], precedingText = '', followingText = '') => {
+    const batch: SearchToken[] = []
+    if (precedingText.trim()) {
+      batch.push({ kind: 'text', value: precedingText.trim() })
+    }
+    batch.push(...toInsert)
     setTokens((prev) => {
       const next = [...prev]
-      if (remainingText.trim()) {
-        next.push({ kind: 'text', value: remainingText.trim() })
-      }
-      next.push(tok)
+      next.splice(clampedCursor, 0, ...batch)
       return next
     })
-    setText('')
+    setCursorIndex(clampedCursor + batch.length)
+    setText(followingText)
     combobox.resetSelectedOption()
-    inputRef.current?.focus()
+    focusInput(0)
   }
 
   // Build dropdown options for either property/operator selection (Step 1) or value selection (Step 2).
@@ -536,7 +581,7 @@ export function DocumentSearchBar({ value, onChange }: DocumentSearchBarProps) {
       }
       combobox.openDropdown()
       combobox.resetSelectedOption()
-      inputRef.current?.focus()
+      focusInput()
       return
     }
 
@@ -551,15 +596,15 @@ export function DocumentSearchBar({ value, onChange }: DocumentSearchBarProps) {
         }
       }
       if (opt.kind === 'op') {
-        commitToken({ kind: 'op', value: opt.commitValue as SearchOperator }, before)
+        insertAtCursor([{ kind: 'op', value: opt.commitValue as SearchOperator }], before)
       } else {
-        commitToken({ kind: 'paren', value: opt.commitValue as '(' | ')' }, before)
+        insertAtCursor([{ kind: 'paren', value: opt.commitValue as '(' | ')' }], before)
       }
       return
     }
 
     if (opt.kind === 'value' && opt.property && opt.commitValue) {
-      commitToken({ kind: 'criterion', prop: opt.property, value: opt.commitValue }, activeMatch?.prefix ?? '')
+      insertAtCursor([{ kind: 'criterion', prop: opt.property, value: opt.commitValue }], activeMatch?.prefix ?? '')
     }
   }
 
@@ -569,18 +614,24 @@ export function DocumentSearchBar({ value, onChange }: DocumentSearchBarProps) {
   }
 
   const handleTextChange = (nextVal: string) => {
-    // When not typing a criterion value, auto-tokenize '(' , ')' and trailing 'AND ' / 'OR ' / 'NOT '.
+    // Format typed grammar tokens ('(', ')', and 'AND ' / 'OR ' / 'NOT ') immediately when not inside a criterion value.
     if (!ACTIVE_PROP_RE.test(nextVal)) {
-      const lastChar = nextVal[nextVal.length - 1]
-      if (lastChar === '(' || lastChar === ')') {
-        const before = nextVal.slice(0, -1).trim()
-        commitToken({ kind: 'paren', value: lastChar }, before)
+      const parenIdx = nextVal.search(/[()]/)
+      if (parenIdx !== -1) {
+        const paren = nextVal[parenIdx] as '(' | ')'
+        const before = nextVal.slice(0, parenIdx).trim()
+        const after = nextVal.slice(parenIdx + 1)
+        insertAtCursor([{ kind: 'paren', value: paren }], before, after)
         combobox.openDropdown()
         return
       }
-      const opMatch = /^(.*?)(?:^|\s)(AND|OR|NOT)\s$/i.exec(nextVal)
+      const opMatch = /^(.*?)(?:^|\s)(AND|OR|NOT)\s(.*)$/i.exec(nextVal)
       if (opMatch) {
-        commitToken({ kind: 'op', value: opMatch[2].toUpperCase() as SearchOperator }, opMatch[1].trim())
+        insertAtCursor(
+          [{ kind: 'op', value: opMatch[2].toUpperCase() as SearchOperator }],
+          opMatch[1].trim(),
+          opMatch[3],
+        )
         combobox.openDropdown()
         return
       }
@@ -599,6 +650,178 @@ export function DocumentSearchBar({ value, onChange }: DocumentSearchBarProps) {
     return map
   }, [types.data])
 
+  const isInlineCursor = clampedCursor < tokens.length
+
+  const renderToken = (tok: SearchToken, idx: number) => {
+    const handleTokenClick = (e: React.MouseEvent<HTMLElement>) => {
+      e.stopPropagation()
+      if (tok.kind === 'text') {
+        // Edit this text token directly in the input field at its position.
+        const next = tokens.filter((_, i) => i !== idx)
+        const trimmed = text.trim()
+        if (trimmed) {
+          const insertPos = clampedCursor > idx ? clampedCursor - 1 : clampedCursor
+          next.splice(insertPos, 0, { kind: 'text', value: trimmed })
+        }
+        setTokens(next)
+        setText(tok.value)
+        setCursorIndex(idx)
+        focusInput(tok.value.length)
+        return
+      }
+      const rect = e.currentTarget.getBoundingClientRect()
+      const clickAfter = e.clientX > rect.left + rect.width / 2
+      moveCursorTo(clickAfter ? idx + 1 : idx)
+    }
+
+    if (tok.kind === 'text') {
+      return (
+        <span key={`t-${idx}`} className="ax-search-text-token" onClick={handleTokenClick}>
+          {tok.value}
+        </span>
+      )
+    }
+    if (tok.kind === 'op' || tok.kind === 'paren') {
+      return (
+        <span
+          key={`o-${idx}`}
+          className={tok.kind === 'op' ? 'ax-search-op' : 'ax-search-paren'}
+          onClick={handleTokenClick}
+        >
+          {tok.value.toUpperCase()}
+        </span>
+      )
+    }
+    const color = tok.prop === 'type' ? typeColorMap.get(tok.value.toLowerCase()) : undefined
+    return (
+      <Pill
+        key={`c-${idx}`}
+        size="sm"
+        withRemoveButton
+        onRemove={() => removeTokenAt(idx)}
+        className="ax-search-pill"
+        onClick={handleTokenClick}
+      >
+        <span className="ax-search-pill-inner">
+          {color && <span className="ax-type-dot" style={{ background: color }} aria-hidden="true" />}
+          <span className="ax-search-pill-key">{tok.prop}:</span> {tok.value}
+        </span>
+      </Pill>
+    )
+  }
+
+  const fieldElement = (
+    <Combobox.EventsTarget key="search-field">
+      <PillsInput.Field
+        ref={inputRef}
+        value={text}
+        style={
+          isInlineCursor
+            ? { flex: '0 0 auto', width: `${Math.max(1, text.length + 1)}ch`, minWidth: 8 }
+            : undefined
+        }
+        placeholder={
+          tokens.length === 0
+            ? 'Search text or criteria (type:, correspondent:, date:, ocr:, tag:) with AND, OR, NOT, ( )'
+            : isInlineCursor
+              ? ''
+              : 'Add text, criterion, or operator…'
+        }
+        aria-label="Search documents"
+        onFocus={() => combobox.openDropdown()}
+        onBlur={() => combobox.closeDropdown()}
+        onClick={(e) => e.stopPropagation()}
+        onChange={(e) => handleTextChange(e.currentTarget.value)}
+        onKeyDown={(e) => {
+          const el = e.currentTarget
+          const atStart = el.selectionStart === 0 && el.selectionEnd === 0
+          const atEnd = el.selectionStart === text.length && el.selectionEnd === text.length
+
+          if (e.key === 'ArrowLeft' && atStart && clampedCursor > 0) {
+            e.preventDefault()
+            const prevTok = tokens[clampedCursor - 1]
+            const next = [...tokens]
+            if (text.trim()) {
+              next.splice(clampedCursor, 0, { kind: 'text', value: text.trim() })
+            }
+            if (prevTok.kind === 'text') {
+              next.splice(clampedCursor - 1, 1)
+              setTokens(next)
+              setText(prevTok.value)
+              setCursorIndex(clampedCursor - 1)
+              focusInput(prevTok.value.length)
+            } else {
+              setTokens(next)
+              setText('')
+              setCursorIndex(clampedCursor - 1)
+              focusInput(0)
+            }
+            return
+          }
+
+          if (e.key === 'ArrowRight' && atEnd && clampedCursor < tokens.length) {
+            e.preventDefault()
+            const nextTok = tokens[clampedCursor]
+            const next = [...tokens]
+            let newCursor = clampedCursor + 1
+            if (text.trim()) {
+              next.splice(clampedCursor, 0, { kind: 'text', value: text.trim() })
+              newCursor++
+            }
+            if (nextTok.kind === 'text') {
+              const removeIdx = text.trim() ? clampedCursor + 1 : clampedCursor
+              next.splice(removeIdx, 1)
+              setTokens(next)
+              setText(nextTok.value)
+              setCursorIndex(removeIdx)
+              focusInput(0)
+            } else {
+              setTokens(next)
+              setText('')
+              setCursorIndex(newCursor)
+              focusInput(0)
+            }
+            return
+          }
+
+          if (e.key === 'Backspace' && atStart && clampedCursor > 0) {
+            e.preventDefault()
+            const prevTok = tokens[clampedCursor - 1]
+            setTokens((prev) => prev.filter((_, i) => i !== clampedCursor - 1))
+            setCursorIndex(clampedCursor - 1)
+            if (prevTok.kind === 'text') {
+              const combined = text ? `${prevTok.value} ${text}` : prevTok.value
+              setText(combined)
+              focusInput(prevTok.value.length)
+            }
+            return
+          }
+
+          if (e.key === 'Delete' && atEnd && clampedCursor < tokens.length) {
+            e.preventDefault()
+            setTokens((prev) => prev.filter((_, i) => i !== clampedCursor))
+            return
+          }
+
+          if (e.key === 'Escape') {
+            combobox.closeDropdown()
+            return
+          }
+
+          if (e.key === 'Enter' && activeMatch) {
+            if (combobox.selectedOptionIndex >= 0 && options[combobox.selectedOptionIndex]) {
+              e.preventDefault()
+              applyOption(options[combobox.selectedOptionIndex])
+            } else if (options.length === 1) {
+              e.preventDefault()
+              applyOption(options[0])
+            }
+          }
+        }}
+      />
+    </Combobox.EventsTarget>
+  )
+
   return (
     <Combobox store={combobox} onOptionSubmit={handleOptionSubmit} withinPortal={false}>
       <Combobox.DropdownTarget>
@@ -616,85 +839,12 @@ export function DocumentSearchBar({ value, onChange }: DocumentSearchBarProps) {
               />
             ) : null
           }
-          onClick={() => {
-            inputRef.current?.focus()
-            combobox.openDropdown()
-          }}
+          onClick={() => moveCursorTo(tokens.length)}
         >
           <Pill.Group gap={6}>
-            {tokens.map((tok, idx) => {
-              if (tok.kind === 'text') {
-                return (
-                  <span key={`t-${idx}`} className="ax-search-text-token">
-                    {tok.value}
-                  </span>
-                )
-              }
-              if (tok.kind === 'op' || tok.kind === 'paren') {
-                return (
-                  <span
-                    key={`o-${idx}`}
-                    className={tok.kind === 'op' ? 'ax-search-op' : 'ax-search-paren'}
-                  >
-                    {tok.value.toUpperCase()}
-                  </span>
-                )
-              }
-              const color = tok.prop === 'type' ? typeColorMap.get(tok.value.toLowerCase()) : undefined
-              return (
-                <Pill
-                  key={`c-${idx}`}
-                  size="sm"
-                  withRemoveButton
-                  onRemove={() => removeTokenAt(idx)}
-                  className="ax-search-pill"
-                >
-                  <span className="ax-search-pill-inner">
-                    {color && <span className="ax-type-dot" style={{ background: color }} aria-hidden="true" />}
-                    <span className="ax-search-pill-key">{tok.prop}:</span> {tok.value}
-                  </span>
-                </Pill>
-              )
-            })}
-            <Combobox.EventsTarget>
-              <PillsInput.Field
-                ref={inputRef}
-                value={text}
-                placeholder={
-                  tokens.length === 0
-                    ? 'Search text or criteria (type:, correspondent:, date:, ocr:, tag:) with AND, OR, NOT, ( )'
-                    : 'Add text, criterion, or operator…'
-                }
-                aria-label="Search documents"
-                onFocus={() => combobox.openDropdown()}
-                onBlur={() => combobox.closeDropdown()}
-                onChange={(e) => handleTextChange(e.currentTarget.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Backspace' && text === '' && tokens.length > 0) {
-                    e.preventDefault()
-                    const last = tokens[tokens.length - 1]
-                    setTokens((prev) => prev.slice(0, -1))
-                    if (last.kind === 'text') {
-                      setText(last.value)
-                    }
-                    return
-                  }
-                  if (e.key === 'Escape') {
-                    combobox.closeDropdown()
-                    return
-                  }
-                  if (e.key === 'Enter' && activeMatch) {
-                    if (combobox.selectedOptionIndex >= 0 && options[combobox.selectedOptionIndex]) {
-                      e.preventDefault()
-                      applyOption(options[combobox.selectedOptionIndex])
-                    } else if (options.length === 1) {
-                      e.preventDefault()
-                      applyOption(options[0])
-                    }
-                  }
-                }}
-              />
-            </Combobox.EventsTarget>
+            {tokens.slice(0, clampedCursor).map((tok, idx) => renderToken(tok, idx))}
+            {fieldElement}
+            {tokens.slice(clampedCursor).map((tok, idx) => renderToken(tok, clampedCursor + idx))}
           </Pill.Group>
         </PillsInput>
       </Combobox.DropdownTarget>

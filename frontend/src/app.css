@@ -594,6 +594,7 @@ html[data-mantine-color-scheme='dark'] .mantine-Button-root[data-variant='filled
   text-transform: uppercase;
   color: var(--ax-accent);
   padding-inline: 2px;
+  cursor: text;
   user-select: none;
 }
 
@@ -601,6 +602,7 @@ html[data-mantine-color-scheme='dark'] .mantine-Button-root[data-variant='filled
   font-size: var(--mantine-font-size-sm);
   line-height: 22px;
   padding-inline: 2px;
+  cursor: text;
 }
 
 .ax-doc-cards {
