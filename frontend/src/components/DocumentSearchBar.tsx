@@ -353,7 +353,7 @@ export function DocumentSearchBar({ value, onChange }: DocumentSearchBarProps) {
   }, [onChange])
 
   useEffect(() => {
-    if (syntaxHint) return
+    if (syntaxHint || debouncedSerialized !== serialized) return
     const hasLegacy = Boolean(value.type || value.correspondent || value.from || value.to || value.ocr || value.tag)
     if (debouncedSerialized !== value.q || hasLegacy) {
       onChangeRef.current({
@@ -366,7 +366,7 @@ export function DocumentSearchBar({ value, onChange }: DocumentSearchBarProps) {
         tag: undefined,
       })
     }
-  }, [debouncedSerialized, syntaxHint, value.q, value.type, value.correspondent, value.from, value.to, value.ocr, value.tag])
+  }, [debouncedSerialized, serialized, syntaxHint, value.q, value.type, value.correspondent, value.from, value.to, value.ocr, value.tag])
 
   const focusInput = (caretPos?: number) => {
     requestAnimationFrame(() => {
@@ -835,7 +835,10 @@ export function DocumentSearchBar({ value, onChange }: DocumentSearchBarProps) {
               <Input.ClearButton
                 aria-label="Clear search and filters"
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={clearAll}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  clearAll()
+                }}
               />
             ) : null
           }
