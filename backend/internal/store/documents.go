@@ -584,7 +584,8 @@ func (s *Store) SetDocumentTags(ctx context.Context, id int64, names []string) e
 }
 
 // DeleteDocumentRow removes a document and its search entry. Tags and extracted
-// text are removed by cascade. Ingest log entries keep their hash but lose the link.
+// text are removed by cascade, and any tag left with no documents is deleted.
+// Ingest log entries keep their hash but lose the link.
 func (s *Store) DeleteDocumentRow(ctx context.Context, id int64) error {
 	if _, err := s.q.ExecContext(ctx, `DELETE FROM documents_fts WHERE document_id = ?`, id); err != nil {
 		return fmt.Errorf("delete search entry: %w", err)
@@ -592,7 +593,7 @@ func (s *Store) DeleteDocumentRow(ctx context.Context, id int64) error {
 	if _, err := s.q.ExecContext(ctx, `DELETE FROM documents WHERE id = ?`, id); err != nil {
 		return fmt.Errorf("delete document: %w", mapErr(err))
 	}
-	return nil
+	return s.deleteOrphanedTags(ctx)
 }
 
 // DocLocation is where the database says a document's file lives.

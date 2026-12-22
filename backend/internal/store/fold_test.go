@@ -67,7 +67,16 @@ func TestListTagsIgnoresDiacritics(t *testing.T) {
 	t.Cleanup(func() { conn.Close() })
 	st := New(conn)
 	ctx := context.Background()
-	if _, err := conn.ExecContext(ctx, `INSERT INTO tags (name) VALUES ('Santé'), ('Impôts')`); err != nil {
+	if _, err := conn.ExecContext(ctx, `
+		INSERT INTO documents (title, folder_id, filename, mime, size, sha256, source)
+		VALUES ('Note', 1, 'a.pdf', 'application/pdf', 1, 'abc', 'upload')`); err != nil {
+		t.Fatal(err)
+	}
+	var docID int64
+	if err := conn.QueryRowContext(ctx, `SELECT id FROM documents`).Scan(&docID); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SetDocumentTags(ctx, docID, []string{"Santé", "Impôts"}); err != nil {
 		t.Fatal(err)
 	}
 	for _, q := range []string{"sante", "Santé", "impots", "IMPÔTS"} {

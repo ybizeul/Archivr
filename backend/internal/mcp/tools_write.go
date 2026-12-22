@@ -40,7 +40,7 @@ func (t *tools) registerWrite(srv *mcp.Server) {
 	mcp.AddTool(srv, &mcp.Tool{
 		Name: "remove_document_tags",
 		Description: "Remove tags from a document and keep the others. Names are matched without regard to case; " +
-			"a tag the document does not have is ignored. The tag itself stays in the archive. " +
+			"a tag the document does not have is ignored. A tag no document carries any more is deleted. " +
 			"Returns the document as it is afterwards.",
 		Annotations: &mcp.ToolAnnotations{
 			Title: "Remove tags from a document", DestructiveHint: &yes, IdempotentHint: true, OpenWorldHint: &no,
