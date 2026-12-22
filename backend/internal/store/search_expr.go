@@ -19,7 +19,7 @@ type searchOr struct{ left, right searchExpr }
 type searchNot struct{ expr searchExpr }
 type searchText struct{ raw string }
 type searchCriterion struct {
-	prop  string // type, correspondent, date, ocr, tag
+	prop  string // title, type, correspondent, date, ocr, tag
 	value string
 	from  string // populated when prop == "date"
 	to    string // populated when prop == "date"
@@ -68,6 +68,12 @@ func (t searchText) positiveTextTerms(out *[]string) {
 
 func (c searchCriterion) toSQL() (string, []any) {
 	switch c.prop {
+	case "title":
+		match := FTSQuery(c.value)
+		if match == "" {
+			return "1=1", nil
+		}
+		return "d.id IN (SELECT document_id FROM documents_fts WHERE documents_fts MATCH ?)", []any{"title : (" + match + ")"}
 	case "type":
 		if id, err := strconv.ParseInt(c.value, 10, 64); err == nil && id > 0 {
 			return "(d.type_id = ? OR COALESCE(t.name, '') = ? COLLATE NOCASE)", []any{id, c.value}
@@ -93,7 +99,11 @@ func (c searchCriterion) toSQL() (string, []any) {
 	}
 }
 
-func (c searchCriterion) positiveTextTerms(_ *[]string) {}
+func (c searchCriterion) positiveTextTerms(out *[]string) {
+	if c.prop == "title" {
+		*out = append(*out, c.value)
+	}
+}
 
 type sTokKind int
 
@@ -115,6 +125,7 @@ type sToken struct {
 }
 
 var searchProps = map[string]bool{
+	"title":         true,
 	"type":          true,
 	"correspondent": true,
 	"date":          true,
