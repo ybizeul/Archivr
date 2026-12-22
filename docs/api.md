@@ -59,7 +59,7 @@ Unknown paths under `/api/` return a JSON `404 NOT_FOUND`.
 | Method and path | Notes |
 | --- | --- |
 | `GET /inbox/count` | `{ "count", "folder_id" }`. `folder_id` is the INBOX folder (`1`). |
-| `GET /documents` | Query: `q` (words, prefix-matched, ANDed; a query that is only a document number, `10043`, `No. 10043` or `#10043`, also returns that document first), `folder`, `subtree=1` (include subfolders), `type`, `tag`, `from` and `to` (date bounds), `ocr` (`pending`, `done`, `failed`, `skipped`), `inbox=1`, `favorite=1` (only the signed-in user's favorites), `sort` (`relevance`, `newest`, `oldest`, `date`, `title`), `limit` (default 50), `offset`. Returns `{ "items", "total" }`. Every document carries `favorite`, whether the signed-in user marked it. With `q`, items carry a `snippet` where matches are marked with control characters, not HTML. When `folder` is omitted, documents in Trash are left out. Pass the Trash folder id to list them. |
+| `GET /documents` | Query: `q` (words, prefix-matched, ANDed; a query that is only a document number, `10043`, `No. 10043` or `#10043`, also returns that document first), `folder`, `subtree=1` (include subfolders), `smart` (id of one of your [smart folders](#smart-folders): only documents its query finds, combined with every other filter; `404` when it is not yours), `type`, `tag`, `from` and `to` (date bounds), `ocr` (`pending`, `done`, `failed`, `skipped`), `inbox=1`, `favorite=1` (only the signed-in user's favorites), `sort` (`relevance`, `newest`, `oldest`, `date`, `title`), `limit` (default 50), `offset`. Returns `{ "items", "total" }`. Every document carries `favorite`, whether the signed-in user marked it. With `q`, items carry a `snippet` where matches are marked with control characters, not HTML. When `folder` is omitted, documents in Trash are left out. Pass the Trash folder id to list them. |
 | `POST /documents` | Multipart, file in field `file`, optional `title`, optional `valid_until` (`YYYY-MM-DD`, the last valid day: see `PATCH`). The document goes into INBOX. `400 INVALID` for a bad `valid_until`. `201` with the document. `409 DUPLICATE` if the same bytes are already filed, naming the existing number. `415` and `413` as above. |
 | `GET /documents/{id}` | The document with its folder, type, tags, OCR status and text. |
 | `PATCH /documents/{id}` | Any of `title`, `document_date` (`YYYY-MM-DD` or `null`), `type_id`, `type` (a type name, matched without regard to case; a name not yet in the type list is created, and an empty name clears the type; wins over `type_id`), `correspondent` (name up to 200 characters, empty clears it; a name not yet in the correspondent list is added to it), `stamp` (short label up to 100 characters overlaid on the document and its thumbnail; empty clears it), `tags` (array of names), `folder_id`, `rotation` (`0`, `90`, `180` or `270` degrees clockwise: how the browser turns the document when it shows it, and how OCR turns its pages; the file is never changed; a change reads the text again), `valid_until` (`YYYY-MM-DD`, the last day the document is valid, empty clears it; the day after, Archivr moves the document into the Trash folder. Moving an expired document out of Trash clears its date unless the same request sets one). Moves or renames the file when the folder or title changes. `400 INVALID` for bad values. |
@@ -140,6 +140,17 @@ Tools. The first six are marked read-only; the last three change metadata. Resul
 The change tools act as the token's owner: a hidden document, or a hidden folder as a destination, is reported as not found.
 
 Resources: the template `archivr://documents/{id}` reads one document as two parts, its metadata as JSON and its text as plain text. An unknown or hidden document is a resource-not-found error.
+
+## Smart folders
+
+A smart folder is a saved search. Each user has their own: another user's smart folder answers `404`. List its documents with `GET /documents?smart={id}`.
+
+| Method and path | Body | Notes |
+| --- | --- | --- |
+| `GET /smart-folders` | | `{ "items" }`, with `id`, `name`, `query` and `document_count`, the documents that match now. Trash is left out. |
+| `POST /smart-folders` | `{ "name", "query" }` | `201`. `name` is up to 100 characters and unique among your smart folders, without regard to case (`409 CONFLICT`). `query` is up to 1000 characters and has the same grammar as `q` in `GET /documents`: words, `type:`, `correspondent:`, `date:`, `ocr:` and `tag:` criteria, `AND`, `OR`, `NOT` and parentheses. `400 INVALID` for a query that cannot be read. |
+| `PATCH /smart-folders/{id}` | `{ "name", "query" }` | Changes the fields that are sent. Same rules. |
+| `DELETE /smart-folders/{id}` | | `204`. Removes the saved search. No document is changed. |
 
 ## Folders
 

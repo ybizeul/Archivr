@@ -25,6 +25,7 @@ import type {
   PaperlessSettings,
   ShareLink,
   SharedDocument,
+  SmartFolder,
   Suggestions,
   Tag,
   UserRow,
@@ -32,6 +33,8 @@ import type {
 
 export interface DocFilters {
   q?: string
+  /** Id of a smart folder: only documents its saved search finds. */
+  smart?: number
   folder?: number
   subtree?: boolean
   type?: number
@@ -63,6 +66,7 @@ export const keys = {
   document: (id: number) => ['document', id] as const,
   suggestions: (id: number) => ['suggestions', id] as const,
   folders: ['folders'] as const,
+  smartFolders: ['smart-folders'] as const,
   types: ['types'] as const,
   correspondents: (q = '') => ['correspondents', q] as const,
   tags: (q = '') => ['tags', q] as const,
@@ -90,6 +94,7 @@ export function useInboxCount() {
 export function useDocuments(f: DocFilters, options?: { enabled?: boolean }) {
   const qs = toQuery({
     q: f.q,
+    smart: f.smart,
     folder: f.folder,
     subtree: f.subtree,
     type: f.type,
@@ -184,6 +189,14 @@ export function useFolders() {
   })
 }
 
+/** The signed-in user's smart folders, with how many documents each one finds now. */
+export function useSmartFolders() {
+  return useQuery({
+    queryKey: keys.smartFolders,
+    queryFn: () => api.get<{ items: SmartFolder[] }>('/smart-folders').then((r) => r.items),
+  })
+}
+
 export function useTypes() {
   return useQuery({
     queryKey: keys.types,
@@ -215,6 +228,7 @@ export function useInvalidateDocuments() {
       qc.invalidateQueries({ queryKey: ['document'] }),
       qc.invalidateQueries({ queryKey: keys.inboxCount }),
       qc.invalidateQueries({ queryKey: keys.folders }),
+      qc.invalidateQueries({ queryKey: keys.smartFolders }),
       qc.invalidateQueries({ queryKey: ['correspondents'] }),
       qc.invalidateQueries({ queryKey: keys.types }),
       qc.invalidateQueries({ queryKey: ['tags'] }),
@@ -377,6 +391,24 @@ export function useFolderMutations() {
   return { create, update, remove, setFavorite }
 }
 
+export function useSmartFolderMutations() {
+  const invalidate = useInvalidateDocuments()
+  const create = useMutation({
+    mutationFn: (body: { name: string; query: string }) => api.post<SmartFolder>('/smart-folders', body),
+    onSuccess: () => invalidate(),
+  })
+  const update = useMutation({
+    mutationFn: ({ id, ...body }: { id: number; name?: string; query?: string }) =>
+      api.patch<SmartFolder>(`/smart-folders/${id}`, body),
+    onSuccess: () => invalidate(),
+  })
+  const remove = useMutation({
+    mutationFn: (id: number) => api.del<void>(`/smart-folders/${id}`),
+    onSuccess: () => invalidate(),
+  })
+  return { create, update, remove }
+}
+
 export function useTypeMutations() {
   const qc = useQueryClient()
   const refresh = () => qc.invalidateQueries({ queryKey: keys.types })
@@ -390,6 +422,7 @@ export function useTypeMutations() {
     onSuccess: () => {
       void refresh()
       void qc.invalidateQueries({ queryKey: ['documents'] })
+      void qc.invalidateQueries({ queryKey: keys.smartFolders })
     },
   })
   const remove = useMutation({

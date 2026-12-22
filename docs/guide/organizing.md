@@ -12,7 +12,7 @@ The library opens as **cards**, with a preview of each first page. Switch to a *
 
 Folders mirror the tree on disk. See [Files on disk](../files-on-disk).
 
-- Create a folder from the folder list, or from the document itself with **New folder**.
+- Create a folder with **+** above the folder list, or from the document itself with **New folder**.
 - Rename or move a folder from its menu. The directory and everything under it move with it.
 - A folder with documents or subfolders cannot be deleted.
 - **Inbox** and **Trash** are system folders. They cannot be renamed, moved or deleted.
@@ -23,6 +23,15 @@ Folders mirror the tree on disk. See [Files on disk](../files-on-disk).
 Press the bookmark on a document's page and it joins your **Favorites**, a special folder at the top of the folder list. It lists your marked documents wherever they are filed. Each user has their own favorites.
 
 A folder can be a favorite too: tick **Favorite** in its menu and it is listed under **Favorites**.
+
+### Smart folders {#smart}
+
+A smart folder is a saved search that sits in the folder list. Press **+** above the list, choose **New smart folder**, give it a name and enter a search, exactly as in the library's search bar. See [Search criteria](./search#criteria).
+
+- It lists every document that matches, wherever it is filed, and keeps up as documents change. Documents in Trash are left out.
+- Search or filter inside it to narrow it further.
+- Change its name or search with **Edit** in its menu. Deleting it does not touch any document.
+- Each user has their own smart folders. They have no directory on disk, and documents cannot be filed into them.
 
 ### Private folders {#private}
 

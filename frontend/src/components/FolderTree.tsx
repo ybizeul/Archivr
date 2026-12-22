@@ -9,11 +9,13 @@ import {
   IconFolder,
   IconFolderLock,
   IconFolderOpen,
+  IconFolderSearch,
   IconPlus,
   IconTrash,
 } from '@tabler/icons-react'
 import { useFavoriteCount, useFolderMutations, useFolders } from '../api/queries'
 import type { Folder } from '../api/types'
+import { SmartFolderDialog, SmartFolderRows } from './SmartFolders'
 import { errorMessage, folderLabel, folderName, isTrash } from '../lib/format'
 
 interface FolderTreeProps {
@@ -22,6 +24,9 @@ interface FolderTreeProps {
   /** Favorites is a virtual folder: the documents the user marked, wherever they are filed. */
   favoritesSelected?: boolean
   onSelectFavorites: () => void
+  /** Id of the open smart folder. */
+  smartSelected?: number
+  onSelectSmart: (id: number) => void
 }
 
 interface Node {
@@ -51,10 +56,17 @@ function buildTree(folders: Folder[]): { tree: Node[]; recursiveCounts: Map<numb
 }
 
 /** The folder tree in the library. INBOX and Trash are system folders: they are shown but cannot be changed. Trash sits at the bottom, apart from the folders you file into. */
-export function FolderTree({ selected, onSelect, favoritesSelected = false, onSelectFavorites }: FolderTreeProps) {
+export function FolderTree({
+  selected,
+  onSelect,
+  favoritesSelected = false,
+  onSelectFavorites,
+  smartSelected,
+  onSelectSmart,
+}: FolderTreeProps) {
   const folders = useFolders()
   const favoriteCount = useFavoriteCount()
-  const allSelected = selected === undefined && !favoritesSelected
+  const allSelected = selected === undefined && !favoritesSelected && smartSelected === undefined
   const all = folders.data ?? []
   const trash = all.find(isTrash)
   const { tree, recursiveCounts } = useMemo(
@@ -62,6 +74,7 @@ export function FolderTree({ selected, onSelect, favoritesSelected = false, onSe
     [folders.data],
   )
   const [creating, setCreating] = useState<{ parent?: number } | null>(null)
+  const [creatingSmart, setCreatingSmart] = useState(false)
   const [renaming, setRenaming] = useState<Folder | null>(null)
   const [moving, setMoving] = useState<Folder | null>(null)
   const [deleting, setDeleting] = useState<Folder | null>(null)
@@ -175,9 +188,21 @@ export function FolderTree({ selected, onSelect, favoritesSelected = false, onSe
         <Text className="ax-mono ax-accent" size="xs" tt="uppercase">
           Folders
         </Text>
-        <ActionIcon variant="subtle" color="prussian" aria-label="New folder" onClick={() => setCreating({})}>
-          <IconPlus size={16} stroke={1.6} />
-        </ActionIcon>
+        <Menu position="bottom-end" withinPortal>
+          <Menu.Target>
+            <ActionIcon variant="subtle" color="prussian" aria-label="New folder or smart folder">
+              <IconPlus size={16} stroke={1.6} />
+            </ActionIcon>
+          </Menu.Target>
+          <Menu.Dropdown>
+            <Menu.Item leftSection={<IconFolder size={16} stroke={1.6} />} onClick={() => setCreating({})}>
+              New folder
+            </Menu.Item>
+            <Menu.Item leftSection={<IconFolderSearch size={16} stroke={1.6} />} onClick={() => setCreatingSmart(true)}>
+              New smart folder
+            </Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
       </Group>
 
       {/* Hidden while the user has no favorite documents. */}
@@ -226,6 +251,8 @@ export function FolderTree({ selected, onSelect, favoritesSelected = false, onSe
         )
       })}
 
+      <SmartFolderRows selected={smartSelected} onSelect={onSelectSmart} onDeleted={() => onSelect(undefined)} />
+
       <UnstyledButton
         className={`ax-tree-link ax-tree-all${allSelected ? ' active' : ''}`}
         onClick={() => onSelect(undefined)}
@@ -269,6 +296,15 @@ export function FolderTree({ selected, onSelect, favoritesSelected = false, onSe
           onSelect(id)
         }}
       />
+      {creatingSmart && (
+        <SmartFolderDialog
+          onClose={() => setCreatingSmart(false)}
+          onSaved={(f) => {
+            setCreatingSmart(false)
+            onSelectSmart(f.id)
+          }}
+        />
+      )}
       {renaming && <FolderRename key={renaming.id} folder={renaming} onClose={() => setRenaming(null)} />}
       {moving && <FolderMove key={moving.id} folder={moving} folders={all} onClose={() => setMoving(null)} />}
       <FolderDelete folder={deleting} onClose={() => setDeleting(null)} onDeleted={() => onSelect(undefined)} />

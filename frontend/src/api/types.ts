@@ -105,6 +105,15 @@ export interface Folder {
   favorite: boolean
 }
 
+/** A saved search in the signed-in user's folder list. It lists what `query` finds. */
+export interface SmartFolder {
+  id: number
+  name: string
+  /** Same grammar as the library search bar. */
+  query: string
+  document_count: number
+}
+
 export interface DocType {
   id: number
   name: string

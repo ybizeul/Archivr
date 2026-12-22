@@ -83,6 +83,7 @@ type NewDocumentRow struct {
 // DocFilter narrows and orders a document listing.
 type DocFilter struct {
 	Query           string // full-text query, words are ANDed and prefix-matched; a bare document number also matches that document
+	SmartQuery      string // query of the open smart folder, same grammar as Query; both must match
 	FolderID        int64  // 0 for any folder
 	Subtree         bool   // include documents in subfolders of FolderID
 	TypeID          int64  // 0 for any type
@@ -97,6 +98,7 @@ type DocFilter struct {
 	ExcludeFolderID int64 // when set, documents in this folder are left out
 	FavoriteOf      int64 // when set, only documents this user has marked as favorite
 	ViewerID        int64 // when set, documents hidden from this user are left out; 0 is the system and sees all
+	CountOnly       bool  // return the total without loading documents; not used together with Query
 }
 
 const (
@@ -251,6 +253,17 @@ func (s *Store) ListDocuments(ctx context.Context, f DocFilter) ([]Document, int
 		where = append(where, vis)
 		args = append(args, visArgs...)
 	}
+	if f.SmartQuery != "" {
+		cond, condArgs, terms := searchCondition(f.SmartQuery)
+		if cond != "" {
+			where = append(where, cond)
+			args = append(args, condArgs...)
+		}
+		// Excerpts follow what the user typed, and the saved search when they typed nothing.
+		if f.Query == "" {
+			queryText = terms
+		}
+	}
 	// FTS5 rejects MATCH combined with OR, so a document number is a second query:
 	// the row with that id, plus every document whose text matches the digits.
 	if byNumber && match != "" {
@@ -262,9 +275,7 @@ func (s *Store) ListDocuments(ctx context.Context, f DocFilter) ([]Document, int
 		exprSQL, exprArgs := expr.toSQL()
 		where = append(where, exprSQL)
 		args = append(args, exprArgs...)
-		var posTerms []string
-		expr.positiveTextTerms(&posTerms)
-		queryText = strings.Join(posTerms, " ")
+		queryText = positiveTerms(expr)
 	} else if match != "" {
 		from += ` JOIN documents_fts ON documents_fts.document_id = d.id`
 		where = append(where, `documents_fts MATCH ?`)
@@ -279,6 +290,10 @@ func (s *Store) ListDocuments(ctx context.Context, f DocFilter) ([]Document, int
 	var total int
 	if err := s.q.QueryRowContext(ctx, `SELECT COUNT(*)`+from+clause, args...).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("count documents: %w", err)
+	}
+
+	if f.CountOnly {
+		return nil, total, nil
 	}
 
 	order := orderBy(f.Sort, match != "")

@@ -6,17 +6,27 @@ interface LibraryBrowserProps {
   folder?: number
   tag?: string
   favorites?: boolean
+  /** Id of the open smart folder. */
+  smart?: number
   onFavorites: () => void
   onFolder: (id: number | undefined) => void
+  onSmart: (id: number) => void
   onTag: (tag: string | undefined) => void
 }
 
 /** The folder tree (Favorites on top) and tag list beside the library, also shown beside an open document. */
-export function LibraryBrowser({ folder, tag = '', favorites = false, onFavorites, onFolder, onTag }: LibraryBrowserProps) {
+export function LibraryBrowser({ folder, tag = '', favorites = false, smart, onFavorites, onFolder, onSmart, onTag }: LibraryBrowserProps) {
   const tags = useTags()
   return (
     <>
-      <FolderTree selected={folder} onSelect={onFolder} favoritesSelected={favorites} onSelectFavorites={onFavorites} />
+      <FolderTree
+        selected={folder}
+        onSelect={onFolder}
+        favoritesSelected={favorites}
+        onSelectFavorites={onFavorites}
+        smartSelected={smart}
+        onSelectSmart={onSmart}
+      />
 
       <Stack gap={6} mt="lg">
         <Text className="ax-mono ax-accent" size="xs" tt="uppercase">

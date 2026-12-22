@@ -30,7 +30,16 @@ export type DocumentSearchChanges = Partial<
 
 interface DocumentSearchBarProps {
   value: DocumentSearchCriteria
-  onChange: (changes: DocumentSearchChanges) => void
+  onChange?: (changes: DocumentSearchChanges) => void
+  /**
+   * Called at once with the query as it stands, for a form that saves it. `problem` says why it is
+   * not complete yet: a criterion without a chosen value, or unbalanced parentheses.
+   */
+  onDraft?: (query: string, problem: string | null) => void
+  label?: string
+  error?: string | null
+  /** Render the suggestions in a portal, so a dialog does not clip them. */
+  withinPortal?: boolean
 }
 
 const PROPERTIES: { key: SearchProperty; hint: string }[] = [
@@ -285,7 +294,7 @@ interface DropdownOption {
  * formatted AND / OR / NOT / ( ) grammar, cursor positioning between pills,
  * and plain free-text search.
  */
-export function DocumentSearchBar({ value, onChange }: DocumentSearchBarProps) {
+export function DocumentSearchBar({ value, onChange, onDraft, label, error, withinPortal = false }: DocumentSearchBarProps) {
   const types = useTypes()
   const correspondents = useCorrespondents()
   const tags = useTags()
@@ -357,7 +366,7 @@ export function DocumentSearchBar({ value, onChange }: DocumentSearchBarProps) {
     if (syntaxHint || debouncedSerialized !== serialized) return
     const hasLegacy = Boolean(value.type || value.correspondent || value.from || value.to || value.ocr || value.tag)
     if (debouncedSerialized !== value.q || hasLegacy) {
-      onChangeRef.current({
+      onChangeRef.current?.({
         q: debouncedSerialized || undefined,
         type: undefined,
         correspondent: undefined,
@@ -368,6 +377,15 @@ export function DocumentSearchBar({ value, onChange }: DocumentSearchBarProps) {
       })
     }
   }, [debouncedSerialized, serialized, syntaxHint, value.q, value.type, value.correspondent, value.from, value.to, value.ocr, value.tag])
+
+  const problem = activeMatch ? `Choose a value for ${activeMatch.prop}:` : syntaxHint
+  const onDraftRef = useRef(onDraft)
+  useEffect(() => {
+    onDraftRef.current = onDraft
+  }, [onDraft])
+  useEffect(() => {
+    onDraftRef.current?.(serialized, problem)
+  }, [serialized, problem])
 
   const focusInput = (caretPos?: number) => {
     requestAnimationFrame(() => {
@@ -407,7 +425,7 @@ export function DocumentSearchBar({ value, onChange }: DocumentSearchBarProps) {
     setTokens([])
     setText('')
     setCursorIndex(0)
-    onChange({
+    onChange?.({
       q: undefined,
       type: undefined,
       correspondent: undefined,
@@ -842,12 +860,13 @@ export function DocumentSearchBar({ value, onChange }: DocumentSearchBarProps) {
   )
 
   return (
-    <Combobox store={combobox} onOptionSubmit={handleOptionSubmit} withinPortal={false}>
+    <Combobox store={combobox} onOptionSubmit={handleOptionSubmit} withinPortal={withinPortal}>
       <Combobox.DropdownTarget>
         <PillsInput
           className="ax-search-bar"
           size="sm"
-          error={syntaxHint ?? undefined}
+          label={label}
+          error={syntaxHint ?? error ?? undefined}
           leftSection={<IconSearch size={16} stroke={1.6} />}
           rightSection={
             hasContent ? (
