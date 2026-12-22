@@ -12,6 +12,23 @@ Press `Ctrl/⌘ K` anywhere to search. Archivr looks in the text of every docume
 - Quotes, asterisks and other symbols are treated as plain text, so a stray character cannot break a search.
 - Results are ranked by relevance, and show where the words were found.
 
+## Search criteria {#criteria}
+
+The library's search bar also takes criteria, which you can mix with words:
+
+| Criterion | Example |
+| --- | --- |
+| `title:` | `title:lease` (words in the title, from their start, as in plain search) |
+| `type:` | `type:Invoice` |
+| `correspondent:` | `correspondent:"City Power"` |
+| `date:` | `date:2025`, `date:2025-03`, `date:2025-01..2025-06`, `date:>=2025-01-01` |
+| `ocr:` | `ocr:failed` (`done`, `pending`, `failed` or `skipped`) |
+| `tag:` | `tag:paid` |
+
+Terms next to each other must all match. Use `OR` for either, `NOT` to exclude, and parentheses to group: `(type:Invoice OR type:Receipt) NOT tag:paid`.
+
+To keep a search, save it as a [smart folder](./organizing#smart).
+
 ## What is searched
 
 | Searched | Notes |

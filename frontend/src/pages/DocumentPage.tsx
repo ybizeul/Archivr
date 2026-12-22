@@ -33,6 +33,7 @@ export function DocumentPage() {
   const folder = Number(remembered.get('folder')) || undefined
   const tag = remembered.get('tag') ?? ''
   const favorites = remembered.get('favorites') === '1'
+  const smart = Number(remembered.get('smart')) || undefined
 
   let content
   if (doc.isPending) {
@@ -57,9 +58,10 @@ export function DocumentPage() {
 
   if (isMobile) return content
 
-  const goLibrary = (changes: { folder?: number; tag?: string; favorites?: boolean }) => {
+  const goLibrary = (changes: { folder?: number; tag?: string; favorites?: boolean; smart?: number }) => {
     const next = new URLSearchParams()
     if (changes.favorites) next.set('favorites', '1')
+    if (changes.smart) next.set('smart', String(changes.smart))
     if (changes.folder) next.set('folder', String(changes.folder))
     if (changes.tag) next.set('tag', changes.tag)
     const search = next.toString()
@@ -73,9 +75,11 @@ export function DocumentPage() {
           folder={folder}
           tag={tag}
           favorites={favorites}
+          smart={smart}
           onFavorites={() => goLibrary({ favorites: true })}
           onFolder={(f) => goLibrary({ folder: f })}
-          onTag={(t) => goLibrary({ folder, tag: t, favorites })}
+          onSmart={(id) => goLibrary({ smart: id })}
+          onTag={(t) => goLibrary({ folder, tag: t, favorites, smart })}
         />
       </Box>
       <Box className="ax-library-main">{content}</Box>
@@ -101,6 +105,7 @@ function useNeighbours(doc: DocumentDetail, libraryLocation: string) {
   const remembered = useDocuments({
     q: q || undefined,
     favorite: params.get('favorites') === '1' || undefined,
+    smart: Number(params.get('smart')) || undefined,
     folder,
     subtree,
     type: Number(params.get('type')) || undefined,

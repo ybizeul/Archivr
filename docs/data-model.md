@@ -66,6 +66,10 @@ One row per user and document that the user marked as favorite, so every user ha
 
 One row per user and folder that the user pinned to their favorites, so every user has their own list. Rows are cascade-deleted with the user or the folder. Only folders the user can see are listed, so a private folder pinned by its owner stays hidden from everyone else.
 
+### `smart_folders`
+
+One row per saved search: `user_id`, `name` (unique per user, case-insensitive) and `query`, in the search grammar. Matching documents are found each time the smart folder is opened, so nothing links it to documents or to the disk. Rows are cascade-deleted with the user.
+
 ### `document_content`
 
 One row per document, written by the OCR worker.

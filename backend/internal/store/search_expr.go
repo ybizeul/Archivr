@@ -105,6 +105,13 @@ func (c searchCriterion) positiveTextTerms(out *[]string) {
 	}
 }
 
+// positiveTerms joins the words an expression looks for, leaving out negated ones, for excerpts.
+func positiveTerms(expr searchExpr) string {
+	var terms []string
+	expr.positiveTextTerms(&terms)
+	return strings.Join(terms, " ")
+}
+
 type sTokKind int
 
 const (

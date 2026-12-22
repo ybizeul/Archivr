@@ -60,15 +60,17 @@ func (s *server) listDocuments(w http.ResponseWriter, r *http.Request, user stor
 		f.FavoriteOf = user.ID
 	}
 	// Trash is opened on purpose. The library and global search leave it out.
-	if f.FolderID == 0 {
-		trash, err := s.Store.FolderByPath(r.Context(), archive.TrashName)
-		if err != nil && !errors.Is(err, store.ErrNotFound) {
+	if err := s.excludeTrash(r.Context(), &f); err != nil {
+		s.writeStoreError(w, err)
+		return
+	}
+	if id := optionalID(q.Get("smart")); id != 0 {
+		smart, err := s.Store.SmartFolderFor(r.Context(), user.ID, id)
+		if err != nil {
 			s.writeStoreError(w, err)
 			return
 		}
-		if err == nil {
-			f.ExcludeFolderID = trash.ID
-		}
+		f.SmartQuery = smart.Query
 	}
 	if f.From != "" && !archive.ValidDate(f.From) {
 		writeError(w, http.StatusBadRequest, "INVALID", "from must be YYYY-MM-DD")

@@ -3,7 +3,7 @@ import { Badge, Box, Button, Checkbox, Collapse, Group, Pagination, Paper, Segme
 import { useLocalStorage, useMediaQuery } from '@mantine/hooks'
 import { IconChevronDown, IconChevronUp, IconCornerLeftUp, IconFolder, IconLayoutGrid, IconList } from '@tabler/icons-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { useDocuments, useFolders } from '../api/queries'
+import { useDocuments, useFolders, useSmartFolders } from '../api/queries'
 import type { Document, Folder } from '../api/types'
 import { useAuth } from '../auth/context'
 import { BulkEditPanel } from '../components/BulkEditPanel'
@@ -49,6 +49,7 @@ export function LibraryPage() {
 
   const favorites = params.get('favorites') === '1'
   const folder = Number(params.get('folder')) || undefined
+  const smart = Number(params.get('smart')) || undefined
   const q = params.get('q') ?? ''
   const type = Number(params.get('type')) || undefined
   const correspondent = params.get('correspondent') ?? ''
@@ -76,6 +77,7 @@ export function LibraryPage() {
   const docs = useDocuments({
     q: q || undefined,
     favorite: favorites || undefined,
+    smart,
     folder,
     subtree: folder !== undefined && subtree,
     type,
@@ -89,6 +91,7 @@ export function LibraryPage() {
     offset: (page - 1) * PAGE_SIZE,
   })
   const folders = useFolders()
+  const smartFolders = useSmartFolders()
 
   // Documents ticked in the current list/grid view.
   const [checkedIds, setCheckedIds] = useState<Set<number>>(() => new Set())
@@ -131,6 +134,7 @@ export function LibraryPage() {
   }
 
   const currentFolder = folders.data?.find((f) => f.id === folder)
+  const currentSmart = smartFolders.data?.find((f) => f.id === smart)
   // Emptying Trash is permanent, so only admins are offered it.
   const canEmptyTrash = user?.role === 'admin' && currentFolder !== undefined && isTrash(currentFolder)
   const trashCount = canEmptyTrash ? currentFolder.document_count : 0
@@ -145,13 +149,18 @@ export function LibraryPage() {
     folder !== undefined && currentFolder
       ? { id: parentFolder?.id, label: parentFolder ? folderTitle(parentFolder) : 'All documents' }
       : undefined
-  const title = q ? `Results for “${q}”` : favorites ? 'Favorites' : currentFolder ? (folderTitle(currentFolder)) : 'All documents'
+  const place = favorites ? 'Favorites' : currentSmart ? currentSmart.name : currentFolder ? folderTitle(currentFolder) : undefined
+  const title = q ? `Results for “${q}”` : (place ?? 'All documents')
+  const filtered = Boolean(q || type || correspondent || tag || from || to || ocr)
+  // A smart folder that looks for words shows where they were found, like a search does.
+  const showSnippet = q !== '' || smart !== undefined
   const pages = Math.max(1, Math.ceil((docs.data?.total ?? 0) / PAGE_SIZE))
   const refetchDocs = docs.refetch
   const refetchFolders = folders.refetch
+  const refetchSmartFolders = smartFolders.refetch
   const handleRefresh = useCallback(async () => {
-    await Promise.all([refetchDocs(), refetchFolders()])
-  }, [refetchDocs, refetchFolders])
+    await Promise.all([refetchDocs(), refetchFolders(), refetchSmartFolders()])
+  }, [refetchDocs, refetchFolders, refetchSmartFolders])
 
   return (
     <PullToRefresh enabled={isMobile} onRefresh={handleRefresh}>
@@ -168,7 +177,7 @@ export function LibraryPage() {
             aria-expanded={browseOpen}
             className="ax-collapse-toggle"
           >
-            Folders: {favorites ? 'Favorites' : currentFolder ? (folderTitle(currentFolder)) : 'all'}
+            Folders: {place ?? 'all'}
             {tag ? ` · #${tag}` : ''}
           </Button>
         )}
@@ -178,12 +187,17 @@ export function LibraryPage() {
               folder={folder}
               tag={tag}
               favorites={favorites}
+              smart={smart}
               onFavorites={() => {
-                update({ favorites: '1', folder: undefined, subtree: undefined, page: undefined })
+                update({ favorites: '1', smart: undefined, folder: undefined, subtree: undefined, page: undefined })
                 setBrowseOpen(false)
               }}
               onFolder={(id) => {
-                update({ folder: id ? String(id) : undefined, favorites: undefined, subtree: undefined, page: undefined })
+                update({ folder: id ? String(id) : undefined, favorites: undefined, smart: undefined, subtree: undefined, page: undefined })
+                setBrowseOpen(false)
+              }}
+              onSmart={(id) => {
+                update({ smart: String(id), folder: undefined, favorites: undefined, subtree: undefined, page: undefined })
                 setBrowseOpen(false)
               }}
               onTag={(t) => update({ tag: t })}
@@ -194,9 +208,17 @@ export function LibraryPage() {
 
       <Box className="ax-library-main">
         <Group justify="space-between" align="flex-end" wrap="nowrap" mb="md" gap="sm">
-          <Title order={2} className="ax-library-title">
-            {title}
-          </Title>
+          <Box miw={0}>
+            <Title order={2} className="ax-library-title">
+              {title}
+            </Title>
+            {currentSmart && (
+              <Text size="xs" c="dimmed" className="ax-mono" truncate title={currentSmart.query}>
+                {q ? `${currentSmart.name} · ` : ''}
+                {currentSmart.query}
+              </Text>
+            )}
+          </Box>
           <Group gap="sm" wrap="nowrap" style={{ flexShrink: 0 }}>
             {trashCount > 0 && (
               <Button variant="subtle" color="oxide" size="xs" onClick={() => setEmptyTrashOpen(true)}>
@@ -266,18 +288,25 @@ export function LibraryPage() {
               </Box>
             ) : items.length === 0 ? (
               <Box p="xl">
-                {favorites && !q && !type && !correspondent && !tag && !from && !to && !ocr ? (
+                {favorites && !filtered ? (
                   <>
                     <Text fw={600}>No favorites yet.</Text>
                     <Text c="dimmed" size="sm">
                       Open a document and press the bookmark to keep it here.
                     </Text>
                   </>
-                ) : currentFolder && isTrash(currentFolder) && !q && !type && !correspondent && !tag && !from && !to && !ocr ? (
+                ) : currentFolder && isTrash(currentFolder) && !filtered ? (
                   <>
                     <Text fw={600}>Trash is empty.</Text>
                     <Text c="dimmed" size="sm">
                       Documents you delete wait here. File one into another folder to restore it.
+                    </Text>
+                  </>
+                ) : currentSmart && !filtered ? (
+                  <>
+                    <Text fw={600}>No documents match this smart folder.</Text>
+                    <Text c="dimmed" size="sm">
+                      Documents appear here as soon as they match its search. Edit the search from the folder's menu.
                     </Text>
                   </>
                 ) : (
@@ -292,7 +321,7 @@ export function LibraryPage() {
             ) : isMobile ? (
               <DocumentCards
                 items={items}
-                showSnippet={q !== ''}
+                showSnippet={showSnippet}
                 checkedIds={checkedIds}
                 onOpen={(id) => navigate(`/documents/${id}`)}
                 onCheck={setChecked}
@@ -300,7 +329,7 @@ export function LibraryPage() {
             ) : (
               <DocumentTable
                 items={items}
-                showSnippet={q !== ''}
+                showSnippet={showSnippet}
                 checkedIds={checkedIds}
                 onOpen={(id) => navigate(`/documents/${id}`)}
                 onCheck={setChecked}
