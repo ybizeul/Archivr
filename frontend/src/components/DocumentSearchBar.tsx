@@ -5,7 +5,7 @@ import { IconSearch } from '@tabler/icons-react'
 import { useCorrespondents, useTags, useTypes } from '../api/queries'
 import { fold } from '../lib/fold'
 
-export type SearchProperty = 'type' | 'correspondent' | 'date' | 'ocr' | 'tag'
+export type SearchProperty = 'title' | 'type' | 'correspondent' | 'date' | 'ocr' | 'tag'
 export type SearchOperator = 'AND' | 'OR' | 'NOT'
 
 export type SearchToken =
@@ -34,6 +34,7 @@ interface DocumentSearchBarProps {
 }
 
 const PROPERTIES: { key: SearchProperty; hint: string }[] = [
+  { key: 'title', hint: 'Document title' },
   { key: 'type', hint: 'Document type' },
   { key: 'correspondent', hint: 'Sender or recipient' },
   { key: 'date', hint: 'Year, month, day, or range' },
@@ -58,7 +59,7 @@ const OCR_VALUES = [
   { value: 'skipped', label: 'OCR off' },
 ]
 
-const ACTIVE_PROP_RE = /(?:^|\s)(type|correspondent|date|ocr|tag):(.*)$/i
+const ACTIVE_PROP_RE = /(?:^|\s)(title|type|correspondent|date|ocr|tag):(.*)$/i
 
 function lastDayOfMonth(year: number, month: number): number {
   return new Date(Date.UTC(year, month, 0)).getUTCDate()
@@ -472,6 +473,24 @@ export function DocumentSearchBar({ value, onChange }: DocumentSearchBarProps) {
     const { prop, valQuery } = activeMatch
     const needle = fold(valQuery)
 
+    if (prop === 'title') {
+      let trimmed = valQuery.trim()
+      if (trimmed.startsWith('"') && trimmed.endsWith('"') && trimmed.length >= 2) {
+        trimmed = trimmed.slice(1, -1).trim()
+      }
+      if (!trimmed) return []
+      return [
+        {
+          id: `val:title:${trimmed}`,
+          kind: 'value' as const,
+          property: 'title' as const,
+          label: trimmed,
+          hint: 'Match title',
+          commitValue: trimmed,
+        },
+      ]
+    }
+
     if (prop === 'type') {
       return (types.data ?? [])
         .filter((t) => !needle || fold(t.name).includes(needle))
@@ -722,7 +741,7 @@ export function DocumentSearchBar({ value, onChange }: DocumentSearchBarProps) {
         }
         placeholder={
           tokens.length === 0
-            ? 'Search text or criteria (type:, correspondent:, date:, ocr:, tag:) with AND, OR, NOT, ( )'
+            ? 'Search text or criteria (title:, type:, correspondent:, date:, ocr:, tag:) with AND, OR, NOT, ( )'
             : isInlineCursor
               ? ''
               : 'Add text, criterion, or operator…'
