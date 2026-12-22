@@ -18,6 +18,7 @@ The library's search bar also takes criteria, which you can mix with words:
 
 | Criterion | Example |
 | --- | --- |
+| `title:` | `title:lease` (words in the title, from their start, as in plain search) |
 | `type:` | `type:Invoice` |
 | `correspondent:` | `correspondent:"City Power"` |
 | `date:` | `date:2025`, `date:2025-03`, `date:2025-01..2025-06`, `date:>=2025-01-01` |
