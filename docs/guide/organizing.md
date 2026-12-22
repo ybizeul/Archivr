@@ -59,6 +59,7 @@ Tags are free labels. They are unique without regard to case.
 
 - Rename a tag and it changes on every document.
 - Delete a tag and it is removed from every document.
+- A tag that no document carries any more is deleted. Documents in Trash keep their tags, but are not counted.
 - Renaming to a name that already exists is refused. Tags are not merged.
 
 ## Stamps

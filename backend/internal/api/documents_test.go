@@ -671,6 +671,54 @@ func TestTrashStaysOutOfTheLibraryUntilOpened(t *testing.T) {
 	}
 }
 
+// A tag's count matches what the library lists for it: documents in Trash are not counted,
+// and a tag only they carry is not listed until one of them is restored.
+func TestTagCountsLeaveOutTrash(t *testing.T) {
+	f := newFixture(t)
+	c := readerCookie(t, f)
+	trash, err := f.store.FolderByPath(context.Background(), archive.TrashName)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.uploadInto(c, archive.InboxID, "kept", map[string]any{"tags": []string{"shared"}})
+	binned := f.uploadInto(c, archive.InboxID, "binned", map[string]any{"tags": []string{"shared", "lonely"}})
+
+	check := func(when string, want map[string]int) {
+		t.Helper()
+		var tags struct {
+			Items []struct {
+				Name      string `json:"name"`
+				Documents int    `json:"document_count"`
+			} `json:"items"`
+		}
+		decodeInto(t, f.do(http.MethodGet, "/api/v1/tags", nil, c), &tags)
+		if len(tags.Items) != len(want) {
+			t.Fatalf("%s: tags = %+v, want %v", when, tags.Items, want)
+		}
+		for _, tg := range tags.Items {
+			if tg.Documents != want[tg.Name] {
+				t.Errorf("%s: %s counts %d, want %d", when, tg.Name, tg.Documents, want[tg.Name])
+			}
+			if ids := f.docIDs(c, "?tag="+tg.Name); len(ids) != tg.Documents {
+				t.Errorf("%s: %s counts %d but lists %v", when, tg.Name, tg.Documents, ids)
+			}
+		}
+	}
+	move := func(folder int64) {
+		t.Helper()
+		rec := f.do(http.MethodPatch, fmt.Sprintf("/api/v1/documents/%d", binned), map[string]any{"folder_id": folder}, c)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("move: %d %s", rec.Code, rec.Body.String())
+		}
+	}
+
+	check("filed", map[string]int{"shared": 2, "lonely": 1})
+	move(trash.ID)
+	check("trashed", map[string]int{"shared": 1})
+	move(archive.InboxID)
+	check("restored", map[string]int{"shared": 2, "lonely": 1})
+}
+
 // Empty Trash removes every document in the Trash folder and leaves the rest filed.
 func TestEmptyTrashDeletesOnlyWhatIsInTrash(t *testing.T) {
 	f := newFixture(t)

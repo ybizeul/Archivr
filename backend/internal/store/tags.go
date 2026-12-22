@@ -20,9 +20,13 @@ func (s *Store) ListTags(ctx context.Context, q string) ([]Tag, error) {
 	return s.ListTagsFor(ctx, 0, q)
 }
 
-// ListTagsFor lists the tags a viewer can see. The counts leave out documents hidden from the
-// viewer, and a tag that no visible document carries is not listed at all, so hidden tag names
-// are not revealed and orphaned tags do not appear.
+// notInTrash leaves out documents in the Trash folder (alias f), as the library listing does.
+const notInTrash = `NOT (f.is_system = 1 AND f.path = 'Trash' COLLATE NOCASE)`
+
+// ListTagsFor lists the tags a viewer can see. The counts leave out documents in Trash and
+// documents hidden from the viewer, so they match what the library lists for the tag. A tag
+// with no such document is not listed: hidden tag names are not revealed, and a tag that only
+// trashed documents carry comes back when one of them is restored.
 func (s *Store) ListTagsFor(ctx context.Context, viewer int64, q string) ([]Tag, error) {
 	vis, args := docVisible(viewer)
 	rows, err := s.q.QueryContext(ctx, `
@@ -32,7 +36,7 @@ func (s *Store) ListTagsFor(ctx context.Context, viewer int64, q string) ([]Tag,
 		          FROM document_tags dt
 		          JOIN documents d ON d.id = dt.document_id
 		          JOIN folders f ON f.id = d.folder_id
-		         WHERE `+vis+`) vd ON vd.tag_id = t.id
+		         WHERE `+notInTrash+` AND `+vis+`) vd ON vd.tag_id = t.id
 		 WHERE instr(unaccent(t.name), unaccent(?)) > 0 OR ? = ''
 		 GROUP BY t.id
 		HAVING COUNT(vd.id) > 0
@@ -53,15 +57,15 @@ func (s *Store) ListTagsFor(ctx context.Context, viewer int64, q string) ([]Tag,
 	return out, rows.Err()
 }
 
-// TagByIDFor loads a tag for a viewer, with a count that leaves out hidden documents. A tag
-// that no visible document carries is ErrNotFound.
+// TagByIDFor loads a tag for a viewer, with the same count as ListTagsFor. A tag that no
+// visible document carries is ErrNotFound; one carried only by documents in Trash is found.
 func (s *Store) TagByIDFor(ctx context.Context, viewer, id int64) (Tag, error) {
 	vis, args := docVisible(viewer)
 	var t Tag
 	err := s.q.QueryRowContext(ctx, `
 		SELECT t.id, t.name,
 		       (SELECT COUNT(*) FROM document_tags dt JOIN documents d ON d.id = dt.document_id
-		          JOIN folders f ON f.id = d.folder_id WHERE dt.tag_id = t.id AND `+vis+`)
+		          JOIN folders f ON f.id = d.folder_id WHERE dt.tag_id = t.id AND `+notInTrash+` AND `+vis+`)
 		  FROM tags t
 		 WHERE t.id = ?
 		   AND (SELECT COUNT(*) FROM document_tags dt JOIN documents d ON d.id = dt.document_id

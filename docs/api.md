@@ -135,7 +135,7 @@ Tools. The first six are marked read-only; the last three change metadata. Resul
 | `list_catalog` | `query` (optional, narrows correspondents and tags) | `{ "types", "correspondents", "tags" }` with ids, names and document counts, to find values for filters. |
 | `update_document` | `id` (required), and any of `title`, `document_date`, `type`, `correspondent`, `stamp`, `tags`, `folder_id`, `valid_until` | The document as it is afterwards. Fields that are left out stay as they are. An empty string clears `document_date`, `type`, `correspondent`, `stamp` and `valid_until`; `tags` replaces the whole list and `[]` removes every tag. `type` is a name and creates the type when new. Same rules as `PATCH /documents/{id}`: a new title renames the file, a new `folder_id` moves it. Passing no field is an error. |
 | `add_document_tags` | `id`, `tags` (1 to 50 names) | The document as it is afterwards. Adds the tags and keeps the others; creates tags that are new. |
-| `remove_document_tags` | `id`, `tags` (1 to 50 names) | The document as it is afterwards. Removes the tags, matched without regard to case; the tags stay in the archive. |
+| `remove_document_tags` | `id`, `tags` (1 to 50 names) | The document as it is afterwards. Removes the tags, matched without regard to case; a tag no document carries any more is deleted. |
 
 The change tools act as the token's owner: a hidden document, or a hidden folder as a destination, is reported as not found.
 
@@ -172,7 +172,7 @@ A smart folder is a saved search. Each user has their own: another user's smart 
 | `PATCH /types/{id}` | admin | `{ "name", "color" }`. |
 | `DELETE /types/{id}` | admin | `409 IN_USE` while documents use it. |
 | `GET /correspondents` | any user | `{ "items" }` with `id`, `name`, `document_count`, most used first. `?q=` filters by name. Correspondents are added by saving a document with a new name, not by a separate call. |
-| `GET /tags` | any user | `{ "items" }` with `id`, `name`, `document_count`. `?q=` filters by name. |
+| `GET /tags` | any user | `{ "items" }` with `id`, `name`, `document_count`. `?q=` filters by name. Documents in Trash are not counted, and a tag only they carry is not listed. |
 | `PATCH /tags/{id}` | any user | `{ "name" }`. Renames the tag. A name already in use returns `409 CONFLICT`; tags are not merged. Search is refreshed. |
 | `DELETE /tags/{id}` | any user | Removes the tag from every document. |
 
