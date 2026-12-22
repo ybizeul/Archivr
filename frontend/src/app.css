@@ -522,6 +522,7 @@ html[data-mantine-color-scheme='dark'] .mantine-Button-root[data-variant='filled
   grid-template-columns: none;
   gap: 0;
   padding: 0;
+  overflow: hidden;
 }
 
 .ax-queue-strip {
@@ -535,7 +536,7 @@ html[data-mantine-color-scheme='dark'] .mantine-Button-root[data-variant='filled
 .ax-triage-mobile > .ax-sheet {
   margin: 12px;
   flex: 1;
-  min-height: 220px;
+  min-height: 140px;
 }
 
 .ax-triage-mobile > .ax-sheet {
@@ -543,7 +544,8 @@ html[data-mantine-color-scheme='dark'] .mantine-Button-root[data-variant='filled
 }
 
 .ax-triage-mobile .ax-sheet-panel {
-  flex: none;
+  flex: 0 1 auto;
+  min-height: 0;
   max-height: 48vh;
   overflow-y: auto;
   background: var(--ax-sheet);
