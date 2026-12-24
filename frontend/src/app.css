@@ -232,6 +232,52 @@ html[data-mantine-color-scheme='dark'] .mantine-Button-root[data-variant='filled
   background: var(--ax-mist);
 }
 
+/*
+ * The selectable text laid over a PDF page (pdf.js's text layer). These rules are the ones pdf.js
+ * needs to place and scale its text runs; they come from its viewer CSS (Apache-2.0), kept here so
+ * the viewer's global styles are not loaded. pdf.js sets --total-scale-factor, --min-font-size and
+ * the per-run variables inline.
+ */
+.ax-text-layer {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  text-align: initial;
+  transform-origin: 0 0;
+  caret-color: CanvasText;
+  forced-color-adjust: none;
+  --min-font-size: 1;
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+
+.ax-text-layer span,
+.ax-text-layer br {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  user-select: text;
+}
+
+.ax-text-layer > :not(.markedContent),
+.ax-text-layer .markedContent span:not(.markedContent) {
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  z-index: 1;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+
+.ax-text-layer .markedContent {
+  display: contents;
+}
+
 .ax-image {
   display: block;
   max-width: 100%;
