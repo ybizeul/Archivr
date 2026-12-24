@@ -77,6 +77,7 @@ export function PdfStage({ src, title, turn, stamp }: { src: string; title: stri
 function PdfPage({ page, width, turn, stamp, label }: { page: PDFPageProxy; width: number; turn: number; stamp?: string; label: string }) {
   const holderRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const textRef = useRef<HTMLDivElement>(null)
   const [near, setNear] = useState(false)
 
   // The page's own rotation plus the turn. The page is then fitted to the sheet width.
@@ -115,6 +116,27 @@ function PdfPage({ page, width, turn, stamp, label }: { page: PDFPageProxy; widt
     return () => task.cancel()
   }, [page, width, rotation, near])
 
+  // The text layer: transparent text placed over the canvas, so the page can be selected and copied.
+  // It uses the same viewport as the canvas, so each run of text lands on the glyphs drawn beneath it.
+  useEffect(() => {
+    const container = textRef.current
+    if (!container || !near || width <= 0) return
+    const viewport = page.getViewport({ scale: width / page.getViewport({ scale: 1, rotation }).width, rotation })
+    // pdf.js sizes the layer and its text from this variable, so it must be the viewport's scale.
+    container.style.setProperty('--total-scale-factor', String(viewport.scale))
+    const layer = new pdfjs.TextLayer({
+      textContentSource: page.streamTextContent({ includeMarkedContent: true, disableNormalization: true }),
+      container,
+      viewport,
+    })
+    // A layer cancelled because the page changed rejects; that is expected.
+    layer.render().catch(() => {})
+    return () => {
+      layer.cancel()
+      container.replaceChildren()
+    }
+  }, [page, width, rotation, near])
+
   return (
     <div ref={holderRef} style={{ position: 'relative', overflow: 'hidden', width: shown.w, height: shown.h, margin: '12px auto 0' }}>
       <canvas
@@ -129,6 +151,7 @@ function PdfPage({ page, width, turn, stamp, label }: { page: PDFPageProxy; widt
           boxShadow: '0 0 0 1px var(--ax-rule)',
         }}
       />
+      {near && <div ref={textRef} className="ax-text-layer" />}
       {stamp && <DocumentStamp label={stamp} />}
     </div>
   )
