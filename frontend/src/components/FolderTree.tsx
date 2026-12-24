@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ActionIcon, Box, Button, Group, Menu, Modal, Select, Stack, Text, TextInput, UnstyledButton } from '@mantine/core'
+import { ActionIcon, Box, Button, CloseButton, Group, Menu, Modal, Select, Stack, Text, TextInput, UnstyledButton } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import {
   IconBookmark,
@@ -11,6 +11,7 @@ import {
   IconFolderOpen,
   IconFolderSearch,
   IconPlus,
+  IconSearch,
   IconTrash,
 } from '@tabler/icons-react'
 import { useFavoriteCount, useFolderMutations, useFolders } from '../api/queries'
@@ -55,6 +56,19 @@ function buildTree(folders: Folder[]): { tree: Node[]; recursiveCounts: Map<numb
   return { tree: make(null), recursiveCounts }
 }
 
+/** Keeps folders whose name matches `query` (along with their subtree) and ancestors of matching descendants. */
+function filterTree(nodes: Node[], query: string): Node[] {
+  const q = query.trim().toLocaleLowerCase()
+  if (!q) return nodes
+  const visit = (node: Node): Node | null => {
+    if (folderName(node.folder).toLocaleLowerCase().includes(q)) return node
+    const children = node.children.map(visit).filter((c): c is Node => c !== null)
+    if (children.length === 0) return null
+    return { ...node, children }
+  }
+  return nodes.map(visit).filter((n): n is Node => n !== null)
+}
+
 /** The folder tree in the library. INBOX and Trash are system folders: they are shown but cannot be changed. Trash sits at the bottom, apart from the folders you file into. */
 export function FolderTree({
   selected,
@@ -73,6 +87,8 @@ export function FolderTree({
     () => buildTree((folders.data ?? []).filter((f) => !isTrash(f))),
     [folders.data],
   )
+  const [filter, setFilter] = useState('')
+  const visibleTree = useMemo(() => filterTree(tree, filter), [tree, filter])
   const [creating, setCreating] = useState<{ parent?: number } | null>(null)
   const [creatingSmart, setCreatingSmart] = useState(false)
   const [renaming, setRenaming] = useState<Folder | null>(null)
@@ -263,7 +279,25 @@ export function FolderTree({
         </Text>
       </UnstyledButton>
 
-      {tree.map((n) => renderNode(n, 0))}
+      <TextInput
+        size="xs"
+        placeholder="Filter folders"
+        aria-label="Filter folders"
+        leftSection={<IconSearch size={14} stroke={1.6} />}
+        rightSection={
+          filter ? <CloseButton size="xs" aria-label="Clear folder filter" onClick={() => setFilter('')} /> : null
+        }
+        value={filter}
+        onChange={(e) => setFilter(e.currentTarget.value)}
+      />
+
+      {visibleTree.length > 0 ? (
+        visibleTree.map((n) => renderNode(n, 0))
+      ) : filter.trim() ? (
+        <Text size="xs" c="dimmed" px={6}>
+          No matching folders
+        </Text>
+      ) : null}
 
       {trash && (
         <Box className="ax-tree-trash">
