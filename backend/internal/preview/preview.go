@@ -27,7 +27,8 @@ const Side = 480
 
 // version is part of the cache file name. Bump it when the rendering changes, so thumbnails
 // made by an older version are not reused. Version 2 renders the PDF's crop box, as Preview does.
-const version = 2
+// Version 3 invalidates thumbnails rendered before system fonts were added to the container image.
+const version = 3
 
 // ErrUnavailable means no thumbnail can be made, for example because poppler is missing.
 var ErrUnavailable = errors.New("thumbnail unavailable")

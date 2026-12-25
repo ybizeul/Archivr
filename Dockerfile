@@ -46,7 +46,7 @@ RUN apk add --no-cache \
       tesseract-ocr tesseract-ocr-data-osd \
       tesseract-ocr-data-eng tesseract-ocr-data-fra tesseract-ocr-data-deu tesseract-ocr-data-spa \
       tesseract-ocr-data-ita tesseract-ocr-data-por tesseract-ocr-data-nld tesseract-ocr-data-pol \
-      poppler-utils \
+      poppler-utils font-urw-base35 font-liberation \
  && adduser -D -h /data archivr \
  && mkdir -p /db && chown archivr:archivr /db
 COPY --from=api /out/archivr /usr/local/bin/archivr

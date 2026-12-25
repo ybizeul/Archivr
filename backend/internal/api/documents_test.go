@@ -556,6 +556,22 @@ func TestThumbnailForImage(t *testing.T) {
 	if th.Code != http.StatusOK || th.Header().Get("Content-Type") != "image/jpeg" {
 		t.Fatalf("thumbnail: %d %q", th.Code, th.Header().Get("Content-Type"))
 	}
+
+	// Browsers must revalidate, or they keep thumbnails made by an older rendering version.
+	etag := th.Header().Get("ETag")
+	if etag == "" || th.Header().Get("Cache-Control") != "private, no-cache" {
+		t.Fatalf("thumbnail caching: ETag %q, Cache-Control %q", etag, th.Header().Get("Cache-Control"))
+	}
+	for sent, want := range map[string]int{etag: http.StatusNotModified, `"older"`: http.StatusOK} {
+		req := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/api/v1/documents/%d/thumbnail", doc.ID), nil)
+		req.Header.Set("If-None-Match", sent)
+		req.AddCookie(c)
+		rec := httptest.NewRecorder()
+		f.h.ServeHTTP(rec, req)
+		if rec.Code != want {
+			t.Fatalf("If-None-Match %s: %d, want %d", sent, rec.Code, want)
+		}
+	}
 }
 
 func TestReplacedFileGetsANewThumbnail(t *testing.T) {
