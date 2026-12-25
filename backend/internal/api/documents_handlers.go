@@ -6,6 +6,7 @@ import (
 	"mime"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -384,8 +385,10 @@ func (s *server) documentThumbnail(w http.ResponseWriter, r *http.Request, user 
 		writeError(w, http.StatusInternalServerError, "INTERNAL", "could not make a preview")
 		return
 	}
-	// The cache key is the content hash, so a thumbnail never changes.
-	w.Header().Set("Cache-Control", "private, max-age=86400, immutable")
+	// The cache file name holds the content hash and the rendering version, so it identifies the
+	// image. The browser must ask again each time: a new version can render the same file differently.
+	w.Header().Set("Cache-Control", "private, no-cache")
+	w.Header().Set("ETag", `"`+filepath.Base(thumb)+`"`)
 	http.ServeFile(w, r, thumb)
 }
 

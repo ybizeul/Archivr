@@ -16,6 +16,7 @@ import { DocumentStamp } from '../components/Stamp'
 import { accession, formatDate, folderLabel, folderName, folderTitle, isTrash, OCR_LABEL } from '../lib/format'
 import { setFolderSubtree, useFolderSubtree } from '../lib/folderSubtree'
 import { rememberLibraryLocation } from '../lib/libraryLocation'
+import { thumbnailUrl } from '../lib/thumbnail'
 
 const PAGE_SIZE = 50
 
@@ -644,7 +645,7 @@ function DocumentGrid({
                   // A new element for a new file: a failed load hides the old one for good.
                   key={d.sha256}
                   data-turn={d.rotation || undefined}
-                  src={`/api/v1/documents/${d.id}/thumbnail?v=${d.sha256.slice(0, 12)}`}
+                  src={thumbnailUrl(d)}
                   alt=""
                   loading="lazy"
                   onError={(e) => {

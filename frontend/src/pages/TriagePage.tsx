@@ -24,6 +24,7 @@ import { INBOX_ID } from '../lib/constants'
 import { NewFolder } from '../components/NewFolder'
 import { DeleteDocumentDialog } from '../components/DeleteDocumentDialog'
 import { accession, errorMessage, folderLabel, formatDate, isTrash, todayISO } from '../lib/format'
+import { thumbnailUrl } from '../lib/thumbnail'
 
 /** A keyboard command for the filing card. The timestamp makes a repeated key press count again. */
 interface Command {
@@ -749,7 +750,7 @@ function QueueButton({ doc, selected, onSelect }: { doc: Document; selected: boo
         <img
           // A new element for a new file: a failed load hides the old one for good.
           key={doc.sha256}
-          src={`/api/v1/documents/${doc.id}/thumbnail?v=${doc.sha256.slice(0, 12)}`}
+          src={thumbnailUrl(doc)}
           alt=""
           loading="lazy"
           onError={(e) => {
