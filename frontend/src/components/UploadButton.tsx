@@ -9,7 +9,7 @@ interface UploadButtonProps {
   compact?: boolean
 }
 
-const accept = 'application/pdf,image/png,image/jpeg,image/tiff,image/webp'
+const accept = 'application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx,image/png,image/jpeg,image/tiff,image/webp'
 
 /**
  * Sends scans or PDFs to the INBOX as soon as they are chosen. A valid-until date is set later from the inbox panel.

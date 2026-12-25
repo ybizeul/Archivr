@@ -118,6 +118,9 @@ func Detect(ctx context.Context, e Engine) Status {
 // 270). When it is not 0 it is taken as the way up and page orientation is not
 // detected. When it is 0, each page's orientation is detected and corrected.
 func (e Engine) Extract(ctx context.Context, path, mime, languages string, turn int, pageTimeout time.Duration) (string, error) {
+	if mime == "application/vnd.openxmlformats-officedocument.wordprocessingml.document" {
+		return extractDOCX(path)
+	}
 	if e.Tesseract == "" {
 		return "", fmt.Errorf("%w: tesseract is not installed", ErrEngineMissing)
 	}

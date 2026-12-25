@@ -10,6 +10,10 @@ import { DocumentStamp } from './Stamp'
 
 /** pdf.js is large, so it loads only when a PDF is shown. */
 const PdfStage = lazy(() => import('./PdfStage').then((m) => ({ default: m.PdfStage })))
+/** docx-preview loads only when a Word document is shown. */
+const DocxStage = lazy(() => import('./DocxStage').then((m) => ({ default: m.DocxStage })))
+
+const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 
 interface DocViewerProps {
   /** The document to show. Not needed when `src` is given. */
@@ -41,6 +45,7 @@ export function DocViewer({ id, src: srcProp, mime, title, filename, rotation = 
   const downloadUrl = withDownload(src)
   const { useShare, downloading, triggerShare } = useFileDownload(downloadUrl, { filename, mime })
   const isPdf = mime === 'application/pdf'
+  const isDocx = mime === DOCX_MIME
   const [zoomed, setZoomed] = useState(false)
   const [turn, setTurn] = useState(normalise(rotation))
   const patch = usePatchDocument()
@@ -88,34 +93,40 @@ export function DocViewer({ id, src: srcProp, mime, title, filename, rotation = 
             </ActionIcon>
           )}
         </Tooltip>
-        <Group gap={6} wrap="nowrap">
-          <Tooltip label="Rotate left">
-            <ActionIcon variant="default" size="lg" aria-label="Rotate left" onClick={() => rotate(-90)}>
-              <IconRotate size={18} stroke={1.6} />
-            </ActionIcon>
-          </Tooltip>
-          <Tooltip label="Rotate right">
-            <ActionIcon variant="default" size="lg" aria-label="Rotate right" onClick={() => rotate(90)}>
-              <IconRotateClockwise size={18} stroke={1.6} />
-            </ActionIcon>
-          </Tooltip>
-          {!isPdf && (
-            <Tooltip label={zoomed ? 'Fit to sheet' : 'Zoom in'}>
-              <ActionIcon
-                variant="default"
-                size="lg"
-                aria-label={zoomed ? 'Fit to sheet' : 'Zoom in'}
-                onClick={() => setZoomed((z) => !z)}
-              >
-                {zoomed ? <IconZoomOut size={18} stroke={1.6} /> : <IconZoomIn size={18} stroke={1.6} />}
+        {!isDocx && (
+          <Group gap={6} wrap="nowrap">
+            <Tooltip label="Rotate left">
+              <ActionIcon variant="default" size="lg" aria-label="Rotate left" onClick={() => rotate(-90)}>
+                <IconRotate size={18} stroke={1.6} />
               </ActionIcon>
             </Tooltip>
-          )}
-        </Group>
+            <Tooltip label="Rotate right">
+              <ActionIcon variant="default" size="lg" aria-label="Rotate right" onClick={() => rotate(90)}>
+                <IconRotateClockwise size={18} stroke={1.6} />
+              </ActionIcon>
+            </Tooltip>
+            {!isPdf && (
+              <Tooltip label={zoomed ? 'Fit to sheet' : 'Zoom in'}>
+                <ActionIcon
+                  variant="default"
+                  size="lg"
+                  aria-label={zoomed ? 'Fit to sheet' : 'Zoom in'}
+                  onClick={() => setZoomed((z) => !z)}
+                >
+                  {zoomed ? <IconZoomOut size={18} stroke={1.6} /> : <IconZoomIn size={18} stroke={1.6} />}
+                </ActionIcon>
+              </Tooltip>
+            )}
+          </Group>
+        )}
       </Group>
       {isPdf ? (
         <Suspense fallback={<Loader size="sm" m={12} />}>
           <PdfStage src={src} title={id === undefined ? title : `Document ${id}: ${title}`} turn={turn} stamp={stamp} />
+        </Suspense>
+      ) : isDocx ? (
+        <Suspense fallback={<Loader size="sm" m={12} />}>
+          <DocxStage key={src} src={src} title={id === undefined ? title : `Document ${id}: ${title}`} stamp={stamp} />
         </Suspense>
       ) : (
         <ImageStage src={src} title={title} turn={turn} stamp={stamp} zoomed={zoomed} onToggleZoom={() => setZoomed((z) => !z)} />
