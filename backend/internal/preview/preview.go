@@ -1,5 +1,5 @@
-// Package preview makes cached thumbnails of documents: the first page of a PDF,
-// or a scaled-down image.
+// Package preview makes cached thumbnails of documents: the first page of a PDF or
+// Word document, or a scaled-down image.
 //
 // The cache is keyed by the document's SHA-256. The bytes of a document never
 // change, so a cached thumbnail never goes stale and needs no invalidation.
@@ -58,6 +58,8 @@ func (c *Cache) Thumbnail(ctx context.Context, sha, src, mime string) (string, e
 		err = c.renderPDF(ctx, src, tmp)
 	case "image/png", "image/jpeg", "image/tiff", "image/webp":
 		err = renderImage(src, tmp)
+	case mimeDOCX:
+		err = c.renderDOCX(src, tmp)
 	default:
 		err = fmt.Errorf("%w: no preview for %s", ErrUnavailable, mime)
 	}

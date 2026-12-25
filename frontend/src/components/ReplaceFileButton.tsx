@@ -5,7 +5,7 @@ import { IconFileUpload } from '@tabler/icons-react'
 import { useReplaceFile } from '../api/queries'
 import { errorMessage, formatBytes } from '../lib/format'
 
-const ACCEPT = 'application/pdf,image/png,image/jpeg,image/tiff,image/webp'
+const ACCEPT = 'application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx,image/png,image/jpeg,image/tiff,image/webp'
 
 /**
  * Swaps the file behind a document for a new upload. The number, title, folder and tags stay.

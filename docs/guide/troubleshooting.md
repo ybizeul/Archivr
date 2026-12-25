@@ -57,7 +57,7 @@ A request that is not `GET`, `HEAD` or `OPTIONS` is refused when the browser mar
 | --- | --- |
 | `409 DUPLICATE` | The same bytes are already filed. The message names the document number. |
 | `413 TOO_LARGE` | Over 100 MB, Archivr's limit. A reverse proxy with a smaller body limit also stops uploads: raise it to 100 MB. |
-| `415 UNSUPPORTED_TYPE` | Not PDF, PNG, JPEG, TIFF or WebP. HEIC is not supported. |
+| `415 UNSUPPORTED_TYPE` | Not PDF, DOCX, PNG, JPEG, TIFF or WebP. HEIC is not supported. |
 
 ## The log reports a file that nobody owns
 

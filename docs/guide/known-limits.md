@@ -2,6 +2,7 @@
 
 - **Deleting a document files it in Trash.** Open Trash, at the bottom of the folder list, to restore it or delete it for good. Deleting it from Trash removes the file and its sidecar. That step cannot be undone.
 - **HEIC photos are rejected** with a message. Convert them to JPEG or PNG first.
+- **Word thumbnails are approximate.** Archivr draws the first page itself, with substitute fonts and without footers, text boxes or list numbers. Characters outside the Latin, Greek and Cyrillic scripts show as grey blocks. The document itself is not affected.
 - **Email intake reads unread messages only.** Mail is marked read after its attachments are filed.
 - **Files over 100 MB are refused.**
 - **One server process per data directory.** SQLite and the file tree are not shared between instances.

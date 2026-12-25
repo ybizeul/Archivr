@@ -4,8 +4,11 @@
 package ingest
 
 import (
+	"archive/zip"
 	"bytes"
 )
+
+const mimeDOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 // SniffMIME decides the type from the content, never from the file name.
 // It returns "" and a reason when the type is not supported.
@@ -21,10 +24,32 @@ func SniffMIME(data []byte) (mime, reason string) {
 		return "image/tiff", ""
 	case len(data) >= 12 && bytes.Equal(data[:4], []byte("RIFF")) && bytes.Equal(data[8:12], []byte("WEBP")):
 		return "image/webp", ""
+	case bytes.HasPrefix(data, []byte("PK\x03\x04")) && isDOCX(data):
+		return mimeDOCX, ""
 	case len(data) >= 12 && bytes.Equal(data[4:8], []byte("ftyp")) && isHEIF(data[8:12]):
 		return "", "HEIC photos are not supported yet. Convert them to JPEG or PDF first"
 	}
-	return "", "unsupported file type. Use PDF, PNG, JPEG, TIFF or WebP"
+	return "", "unsupported file type. Use PDF, DOCX, PNG, JPEG, TIFF or WebP"
+}
+
+func isDOCX(data []byte) bool {
+	r, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	if err != nil {
+		return false
+	}
+	var hasContentTypes, hasDocument bool
+	for _, f := range r.File {
+		switch f.Name {
+		case "[Content_Types].xml":
+			hasContentTypes = true
+		case "word/document.xml":
+			hasDocument = true
+		}
+		if hasContentTypes && hasDocument {
+			return true
+		}
+	}
+	return false
 }
 
 func isHEIF(brand []byte) bool {
