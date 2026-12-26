@@ -65,7 +65,7 @@ SQLite runs in WAL mode, so a power loss can drop the last committed transaction
 
 ## Intake and deduplication
 
-- **Sniffing.** The file's bytes decide its type (PDF, DOCX, PNG, JPEG, TIFF, WebP). The file name and the mail header do not. HEIC is recognised and rejected with a reason.
+- **Sniffing.** The file's bytes decide its type (PDF, DOC, DOCX, PNG, JPEG, TIFF, WebP). The file name and the mail header do not. HEIC is recognised and rejected with a reason.
 - **Identity.** Every document has a SHA-256. A second copy of the same bytes is reported as a duplicate and is not stored again, whatever its name or source.
 - **Source references.** Each import also records a source reference: `name|size` for uploads and watch-folder files, and the Message-ID for mail. The pair of reference and hash is recorded in `ingest_log`. Seeing the same pair again returns the document it matched, so retries are safe.
 - **Watch folder.** A file is imported only when its size and modification time are unchanged across scans and at least two seconds old, so a partly copied file is never read. A PDF with no end-of-file marker is held in place, not imported, and read again when it changes. Imported files move to `.imported/`, rejects to `.rejected/`, and a name clash gets " (n)". Uploads and mail attachments with an incomplete PDF are refused as unsupported.

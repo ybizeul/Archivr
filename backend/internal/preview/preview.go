@@ -61,6 +61,8 @@ func (c *Cache) Thumbnail(ctx context.Context, sha, src, mime string) (string, e
 		err = renderImage(src, tmp)
 	case mimeDOCX:
 		err = c.renderDOCX(src, tmp)
+	case mimeDOC:
+		err = c.renderDOC(src, tmp)
 	default:
 		err = fmt.Errorf("%w: no preview for %s", ErrUnavailable, mime)
 	}

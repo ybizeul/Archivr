@@ -14,7 +14,7 @@ A new document always lands in the [Inbox](./inbox), whichever way it arrived. A
 Archivr decides what a file is from its **bytes**, not from its name or from the mail header. These types are accepted:
 
 - PDF
-- Word (`.docx`)
+- Word (`.doc`, `.docx`)
 - PNG
 - JPEG
 - TIFF

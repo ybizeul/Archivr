@@ -19,6 +19,8 @@ import (
 
 	_ "golang.org/x/image/tiff"
 	_ "golang.org/x/image/webp"
+
+	"github.com/archivr/backend/internal/msdoc"
 )
 
 // ErrEngineMissing means a required binary is not installed. Documents are marked
@@ -120,6 +122,9 @@ func Detect(ctx context.Context, e Engine) Status {
 func (e Engine) Extract(ctx context.Context, path, mime, languages string, turn int, pageTimeout time.Duration) (string, error) {
 	if mime == "application/vnd.openxmlformats-officedocument.wordprocessingml.document" {
 		return extractDOCX(path)
+	}
+	if mime == msdoc.MIME {
+		return msdoc.ExtractTextFile(path)
 	}
 	if e.Tesseract == "" {
 		return "", fmt.Errorf("%w: tesseract is not installed", ErrEngineMissing)

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, type CSSProperties } from 'react'
-import { ActionIcon, Box, Group, Loader, Tooltip } from '@mantine/core'
+import { ActionIcon, Box, Group, Loader, Text, Tooltip } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import { IconDownload, IconRotate, IconRotateClockwise, IconZoomIn, IconZoomOut } from '@tabler/icons-react'
@@ -13,6 +13,7 @@ const PdfStage = lazy(() => import('./PdfStage').then((m) => ({ default: m.PdfSt
 /** docx-preview loads only when a Word document is shown. */
 const DocxStage = lazy(() => import('./DocxStage').then((m) => ({ default: m.DocxStage })))
 
+const DOC_MIME = 'application/msword'
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 
 interface DocViewerProps {
@@ -45,6 +46,7 @@ export function DocViewer({ id, src: srcProp, mime, title, filename, rotation = 
   const downloadUrl = withDownload(src)
   const { useShare, downloading, triggerShare } = useFileDownload(downloadUrl, { filename, mime })
   const isPdf = mime === 'application/pdf'
+  const isDoc = mime === DOC_MIME
   const isDocx = mime === DOCX_MIME
   const [zoomed, setZoomed] = useState(false)
   const [turn, setTurn] = useState(normalise(rotation))
@@ -93,7 +95,7 @@ export function DocViewer({ id, src: srcProp, mime, title, filename, rotation = 
             </ActionIcon>
           )}
         </Tooltip>
-        {!isDocx && (
+        {!isDocx && !isDoc && (
           <Group gap={6} wrap="nowrap">
             <Tooltip label="Rotate left">
               <ActionIcon variant="default" size="lg" aria-label="Rotate left" onClick={() => rotate(-90)}>
@@ -128,6 +130,10 @@ export function DocViewer({ id, src: srcProp, mime, title, filename, rotation = 
         <Suspense fallback={<Loader size="sm" m={12} />}>
           <DocxStage key={src} src={src} title={id === undefined ? title : `Document ${id}: ${title}`} stamp={stamp} />
         </Suspense>
+      ) : isDoc ? (
+        <Text c="dimmed" p={12}>
+          Word 97–2003 (.doc) files cannot be previewed in the browser. Use Download above to open it.
+        </Text>
       ) : (
         <ImageStage src={src} title={title} turn={turn} stamp={stamp} zoomed={zoomed} onToggleZoom={() => setZoomed((z) => !z)} />
       )}

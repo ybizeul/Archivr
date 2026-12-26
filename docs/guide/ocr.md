@@ -9,7 +9,7 @@ The Docker image includes both, with English, French, German, Spanish, Italian, 
 1. A PDF with a **text layer** is read directly with `pdftotext`. Less than 20 characters counts as no text layer.
 2. Otherwise, the first 40 pages are rendered and read page by page, with the configured languages.
 3. Images (PNG, JPEG, TIFF, WebP) are read with Tesseract directly.
-4. The text of Word documents (`.docx`) is read from the file itself. No tool is needed.
+4. The text of Word documents (`.doc`, `.docx`) is read from the file itself. No tool is needed.
 
 The render resolution follows the scan, between 150 and 300 dpi.
 
